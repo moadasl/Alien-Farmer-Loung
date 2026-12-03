@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<meta name="theme-color" content="#151828" />
+<title>Cosmic Homestead</title>
+<style>
+:root{
+  --ink:#253044;
+  --ink-soft:#657080;
+  --cream:#f7f0dc;
+  --cream-2:#efe4c5;
+  --paper:#f4ead0;
+  --paper-hi:#fff7e5;
+  --paper-shadow:#d6c59e;
+  --line:#7b6c55;
+  --line-soft:#a99777;
+  --navy:#151a2c;
+  --navy-2:#202641;
+  --plum:#483a5b;
+  --sage:#7fa68d;
+  --sage-deep:#526f62;
+  --rose:#bc7487;
+  --gold:#ddb05a;
+  --cyan:#78b7b5;
+  --glow:#f4d98a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101524;color:var(--cream);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+body{-webkit-font-smoothing:antialiased}
+button{font:inherit}
+#app{position:relative;width:100vw;height:100vh;overflow:hidden;background:#111727}
+canvas{display:block;width:100%;height:100%;image-rendering:auto;cursor:default;touch-action:manipulation}
+
+/* WORLD HUD */
+#hud{position:absolute;inset:0 0 auto 0;padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;pointer-events:none}
+.hudCluster{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;pointer-events:auto}
+.brandBadge,.hudCard,.quickBtn,.actionDock,.panel,.toast,.tipCard{border:2px solid rgba(123,108,85,.9);box-shadow:0 4px 0 rgba(15,18,28,.45),0 9px 24px rgba(15,18,28,.18)}
+.brandBadge{display:flex;gap:10px;align-items:center;min-width:206px;padding:9px 12px;border-radius:15px;background:linear-gradient(180deg,#fbf3dd,#eadfbe);color:var(--ink);pointer-events:auto}
+.brandMark{position:relative;width:34px;height:34px;border-radius:11px;background:#596b7f;box-shadow:inset 0 -3px 0 #415064;display:grid;place-items:center;color:#ffe7a3;font-size:19px}
+.brandMark::before,.brandMark::after{content:"";position:absolute;background:#91b5ad;border-radius:3px}
+.brandMark::before{width:4px;height:13px;right:6px;bottom:5px;transform:rotate(24deg)}
+.brandMark::after{width:3px;height:9px;right:13px;bottom:5px;transform:rotate(-20deg)}
+.brandText{display:flex;flex-direction:column;line-height:1.05}
+.brandText strong{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.brandText span{font-size:10px;color:#6d756e;margin-top:4px}
+.hudCard{min-width:106px;padding:8px 11px;border-radius:14px;background:rgba(35,40,62,.92);backdrop-filter:blur(2px);color:#edf0dc}
+.hudCard .kicker{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.11em;color:#aab2ba;text-transform:uppercase}
+.hudCard .value{margin-top:3px;font-size:14px;font-weight:800;color:#f8e9b0;white-space:nowrap}
+.hudIcon{width:15px;height:15px;border-radius:5px;display:inline-grid;place-items:center;font-size:10px;color:#202738;background:#e5c47a}
+.hudCard.green .value{color:#a9d7b9}.hudCard.rose .value{color:#edb2bd}.hudCard.blue .value{color:#b4d9e0}
+.quickBtn{appearance:none;border-radius:14px;padding:10px 14px;background:linear-gradient(180deg,#f9f0d9,#e5d9b7);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;pointer-events:auto;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+.quickBtn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.quickBtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(15,18,28,.5)}
+
+/* BOTTOM NAV */
+.actionDock{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:18px;background:rgba(26,31,49,.92);z-index:8}
+.gameBtn{appearance:none;display:flex;align-items:center;gap:7px;border:2px solid #847457;border-radius:12px;padding:9px 12px;background:linear-gradient(180deg,#f7edcf,#e9dcba);color:#263044;box-shadow:0 3px 0 #151925;cursor:pointer;font-size:11px;font-weight:800;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+.gameBtn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.gameBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #151925}
+.gameBtn .btnIcon{width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:#d0bd8c;font-size:11px}
+.gameBtn.market .btnIcon{background:#d29ba9}.gameBtn.workshop .btnIcon{background:#9bb2b5}.gameBtn.inventory .btnIcon{background:#b8c995}
+
+/* HINT / TOAST */
+#hint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);padding:8px 12px;border:2px solid rgba(123,108,85,.95);border-radius:12px;background:rgba(32,38,59,.94);color:#f6ebc7;box-shadow:0 4px 0 rgba(11,14,23,.35);font-size:11px;font-weight:700;opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;z-index:9}
+#hint.show{opacity:1;transform:translateX(-50%) translateY(-2px)}
+.toast{position:absolute;left:50%;top:84px;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2c3350,#222840);color:#f9e8aa;padding:10px 14px;border-radius:13px;font-size:11px;font-weight:800;z-index:50;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* MODALS */
+#modalRoot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:30;background:rgba(10,13,23,.52);padding:16px;backdrop-filter:blur(2px)}
+#modalRoot.open{display:flex}
+.panel{position:relative;width:min(900px,96vw);max-height:min(88vh,780px);overflow:auto;border-radius:20px;background:linear-gradient(180deg,#fff5dc 0%,#f0e3bf 100%);color:var(--ink);padding:18px 18px 20px;box-shadow:9px 9px 0 rgba(13,16,26,.55),0 25px 70px rgba(10,13,24,.26)}
+.panel::before{content:"";position:absolute;left:18px;right:18px;top:0;height:5px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,#7fa68d,#78b7b5,#bc7487,#ddb05a)}
+.panelHead{display:flex;align-items:flex-start;gap:12px;margin:4px 42px 14px 2px}
+.panelIcon{flex:0 0 44px;width:44px;height:44px;border-radius:14px;background:#5c6b7e;color:#f6d98e;display:grid;place-items:center;font-size:21px;box-shadow:inset 0 -4px 0 #465364}
+.panel h2{margin:0;font-size:21px;letter-spacing:-.02em}.panel .sub{margin-top:4px;color:#6d6b63;font-size:11px;line-height:1.45}
+.close{position:absolute;top:13px;right:13px;width:31px!important;height:31px!important;padding:0!important;border-radius:11px!important;background:#e1d5b5!important;color:#384052!important;box-shadow:0 2px 0 #b7a786!important;font-size:17px!important}
+.close:hover{filter:brightness(1.04)}
+.sectionLabel{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6e756f;font-weight:900}
+.sectionLabel::after{content:"";height:2px;flex:1;background:#d7c8a5}
+.grid{display:grid;gap:10px}.grid.garden{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.market{grid-template-columns:repeat(auto-fit,minmax(225px,1fr))}.grid.inv{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}.grid.upgrades{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{position:relative;overflow:hidden;border:2px solid #b19f7d;border-radius:15px;background:linear-gradient(180deg,#f8edcf,#ecdfbe);padding:12px;box-shadow:0 3px 0 #d1bf99}
+.card::after{content:"";position:absolute;right:-16px;top:-16px;width:56px;height:56px;border-radius:20px;background:rgba(125,166,141,.12)}
+.card h3{margin:0 0 5px;font-size:13px}.meta{font-size:10px;line-height:1.55;color:#77705f}.qty{font-size:22px;font-weight:900;color:#2f3a4f}.tag{display:inline-flex;padding:3px 6px;border-radius:8px;border:1px solid #baa985;background:#e3d5af;font-size:9px;font-weight:800;color:#6b6456}
+.notice{display:flex;gap:9px;align-items:flex-start;margin:10px 0;padding:10px 12px;border:2px solid #baa97f;border-radius:12px;background:#eadcb9;font-size:10px;line-height:1.5;color:#5d5d58}.notice::before{content:"✦";color:#bc8f3f;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.gameBtn.small,.btn.small{padding:7px 10px;font-size:10px}
+.btn{appearance:none;border:2px solid #877657;border-radius:10px;background:linear-gradient(180deg,#f7edce,#e6d8b2);color:#263044;box-shadow:0 3px 0 #bca984;padding:9px 12px;font-weight:800;cursor:pointer;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+.btn:hover{filter:brightness(1.04);transform:translateY(-1px)}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #bca984}.btn.gold{background:linear-gradient(180deg,#efd18a,#d8b565)}.btn.muted,.btn:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.55);transform:none}
+
+/* GARDEN UI */
+.seedPicker{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}.seedChoice{appearance:none;display:flex;align-items:center;gap:7px;border:2px solid #b4a27f;border-radius:10px;background:#f8efda;color:#30384b;padding:7px 9px;cursor:pointer;font-size:10px;font-weight:800;box-shadow:0 2px 0 #d1bf99}.seedChoice:hover{filter:brightness(1.03)}.seedChoice.active{border-color:#7aa393;background:#dcebdc;box-shadow:0 2px 0 #9dbba9}.miniIcon{width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#d7c8a8;display:grid;place-items:center;overflow:hidden}
+.plotBtn{appearance:none;width:100%;min-height:142px;text-align:left;border:2px solid #9f8e6b;border-radius:15px;background:linear-gradient(180deg,#d3c39c,#c2b085);color:#283247;padding:9px;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 4px 0 #9d8c68;transition:transform .12s ease,filter .12s ease}
+.plotBtn:hover{filter:brightness(1.03);transform:translateY(-1px)}.plotBtn:active{transform:translateY(2px)}
+.plotBtn::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,rgba(255,248,220,.23) 0 2px,transparent 3px),radial-gradient(circle at 70% 65%,rgba(69,67,48,.12) 0 2px,transparent 3px);background-size:23px 21px,29px 24px;pointer-events:none}
+.plotTop{position:relative;display:flex;justify-content:space-between;gap:5px;font-size:9px;letter-spacing:.05em;text-transform:uppercase}.plotArt{position:relative;height:74px;display:grid;place-items:center}.plotArt .sprout{position:relative;width:52px;height:54px}.plotArt .sprout::before{content:"";position:absolute;bottom:9px;left:23px;width:7px;height:29px;border-radius:4px;background:#587f69;box-shadow:-8px -11px 0 -2px #6b9677,8px -16px 0 -1px #6b9677}.plotArt .sprout::after{content:"";position:absolute;left:11px;top:8px;width:32px;height:22px;border-radius:7px 11px 6px 12px;background:var(--crop);transform:rotate(-8deg);box-shadow:10px 3px 0 rgba(255,242,191,.28)}
+.plotBtn.ready{border-color:#c69a4e;box-shadow:0 4px 0 #a37a3a}.plotBtn.ready .plotArt .sprout::after{box-shadow:10px 3px 0 rgba(255,242,191,.3),-5px 13px 0 -1px #f2d17f,14px 9px 0 -3px #f2d17f}
+.bar{position:relative;height:7px;border:1px solid #7f745c;background:#a99a76;border-radius:5px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#77a38b,#b9d59e);border-radius:4px}
+
+/* HELP / TYPOGRAPHY */
+.helpText{font-size:11px;line-height:1.6}.helpText p{margin:10px 0}.kbd{display:inline-block;padding:2px 6px;border:1px solid #b19d76;border-radius:6px;background:#e5d7b4;font-weight:800}
+.upgradeCard{min-height:220px}.upgradeIcon{width:48px;height:48px;border-radius:15px;background:#627485;color:#f4d48c;display:grid;place-items:center;font-size:23px;margin-bottom:10px;box-shadow:inset 0 -4px 0 #4b5b69}
+
+@media(max-width:900px){.brandBadge{min-width:unset}.hudCard{min-width:92px}.grid.garden{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.upgrades{grid-template-columns:1fr}}
+@media(max-width:700px){#hud{padding:10px;gap:8px}.brandBadge{display:none}.hudCluster.right{margin-left:auto;justify-content:flex-end}.hudCard{min-width:auto;padding:7px 9px}.hudCard .value{font-size:12px}.hudCard .kicker{font-size:8px}.quickBtn{padding:8px 10px}.actionDock{width:calc(100% - 18px);justify-content:center;gap:5px;bottom:9px}.gameBtn{padding:8px 9px;flex:1;justify-content:center}.gameBtn span:last-child{font-size:10px}.panel{padding:16px 12px 14px;width:min(96vw,680px);border-radius:17px}.panelHead{margin-right:37px}.grid.garden{grid-template-columns:repeat(2,minmax(0,1fr))}.plotBtn{min-height:128px}.toast{top:70px;max-width:88vw;text-align:center}}
+@media(max-width:460px){.hudCard:nth-child(2){display:none}.hudCluster.right .hudCard{display:none}.actionDock{padding:6px}.gameBtn{gap:4px;padding:8px 5px}.gameBtn .btnIcon{width:16px;height:16px;font-size:9px}.grid.market,.grid.inv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="world" aria-label="Cosmic Homestead game world"></canvas>
+<div id="hud">
+  <div class="hudCluster">
+    <div class="brandBadge">
+      <div class="brandMark"><span>✦</span></div>
+      <div class="brandText"><strong>Cosmic Homestead</strong><span>Tiny planet · big sky</span></div>
+    </div>
+    <div class="hudCard"><div class="kicker"><span class="hudIcon">✦</span>Credits</div><div class="value" id="credits">0</div></div>
+    <div class="hudCard"><div class="kicker"><span class="hudIcon">✿</span>Day</div><div class="value" id="dayInfo">SPRING 1</div></div>
+  </div>
+  <div class="hudCluster right">
+    <div class="hudCard blue"><div class="kicker"><span class="hudIcon">◷</span>Time</div><div class="value" id="timeInfo">06:00</div></div>
+    <div class="hudCard green"><div class="kicker"><span class="hudIcon">☄</span>Weather</div><div class="value" id="weatherInfo">Clear Skies</div></div>
+    <button class="quickBtn" id="inventoryBtn">✧ &nbsp;Inventory</button>
+    <button class="quickBtn" data-open="help" aria-label="Open help">?</button>
+  </div>
+</div>
+<div id="hint"></div>
+<div id="toast" class="toast"></div>
+<div class="actionDock">
+  <button class="gameBtn" data-open="garden"><span class="btnIcon">✿</span><span>Garden</span></button>
+  <button class="gameBtn market" data-open="market"><span class="btnIcon">◈</span><span>Market</span></button>
+  <button class="gameBtn workshop" data-open="workshop"><span class="btnIcon">⌂</span><span>Workshop</span></button>
+</div>
+<div id="modalRoot" role="dialog" aria-modal="true"></div>
+</div>
+<script>
+(() => {
+'use strict';
+
+/* =========================
+   CONFIGURATION / DATA
+========================= */
+const CONFIG = Object.freeze({
+  dayMs: 90_000,
+  nightMs: 60_000,
+  totalCycleMs: 150_000,
+  seasonDays: 12,
+  startingCredits: 0,
+  startingSeeds: 3,
+  basePlots: 6,
+  expandedPlots: 10,
+  greenhouseCost: 220,
+  expansionCost: 150,
+  autosaveMs: 10_000,
+  maxDeltaMs: 5_000,
+});
+
+const SEASONS = ['Spring','Summer','Autumn','Winter'];
+const SEASON_GLYPHS = {Spring:'✿', Summer:'☀', Autumn:'✧', Winter:'❄'};
+const WEATHER = {
+  clear:{id:'clear',name:'Clear Skies',growth:1.00,helpful:true,desc:'Quiet starlight. The plants grow normally.'},
+  drizzle:{id:'drizzle',name:'Cosmic Drizzle',growth:1.22,helpful:true,desc:'Tiny luminous droplets speed growth a little.'},
+  shower:{id:'shower',name:'Meteor Shower',growth:1.12,helpful:true,desc:'Passing meteors warm the soil with gentle space dust.'},
+  flare:{id:'flare',name:'Solar Flare',growth:0.78,helpful:false,desc:'Harsh radiant pulses slow tender leaves.'},
+  winds:{id:'winds',name:'Stardust Winds',growth:0.88,helpful:false,desc:'Fine cosmic grit makes growing a little harder.'},
+  mist:{id:'mist',name:'Nebula Mist',growth:1.10,helpful:true,desc:'A soft violet haze settles over the island.'}
+};
+
+const CROPS = {
+  starroot:{id:'starroot',name:'Starroot',seedPrice:20,sellPrice:29,growthMs:45_000,seasons:['Spring','Summer'],weather:{drizzle:1.12,shower:1.05,flare:.95},emoji:'✦',rarity:'Common',color:'#e3bf62'},
+  moonberry:{id:'moonberry',name:'Moonberry',seedPrice:32,sellPrice:44,growthMs:62_000,seasons:['Spring','Autumn','Winter'],weather:{mist:1.16,winds:.94},emoji:'●',rarity:'Uncommon',color:'#a6a7d4'},
+  glowvine:{id:'glowvine',name:'Glowvine',seedPrice:38,sellPrice:54,growthMs:72_000,seasons:['Summer','Autumn'],weather:{drizzle:1.10,flare:.88},emoji:'≈',rarity:'Uncommon',color:'#79c7a1'},
+  cometroot:{id:'cometroot',name:'Cometroot',seedPrice:50,sellPrice:72,growthMs:84_000,seasons:['Autumn','Winter'],weather:{shower:1.10,winds:.95},emoji:'✸',rarity:'Rare',color:'#d78e72'},
+  starpetal:{id:'starpetal',name:'Starpetal',seedPrice:42,sellPrice:62,growthMs:78_000,seasons:['Spring','Summer','Winter'],weather:{mist:1.12,flare:.93},emoji:'✿',rarity:'Rare',color:'#e3a4bd'},
+  voidmelon:{id:'voidmelon',name:'Voidmelon',seedPrice:64,sellPrice:92,growthMs:98_000,seasons:['Summer','Autumn'],weather:{flare:.85,shower:1.14},emoji:'◉',rarity:'Rare',color:'#8f80bd'},
+  nebulime:{id:'nebulime',name:'Nebulime',seedPrice:46,sellPrice:67,growthMs:76_000,seasons:['Summer','Winter'],weather:{mist:1.18,winds:.92},emoji:'◍',rarity:'Uncommon',color:'#9ed0ca'},
+  solfruit:{id:'solfruit',name:'Solfruit',seedPrice:56,sellPrice:81,growthMs:88_000,seasons:['Summer'],weather:{flare:.98,clear:1.06},emoji:'☼',rarity:'Rare',color:'#e2a75f'},
+};
+
+const CROP_IDS = Object.keys(CROPS);
+const MARKET_CROP_POOL = CROP_IDS.filter(id => id !== 'starroot');
+const SAVE_KEY = 'cosmic-homestead-save-v1';
+const SAVE_VERSION = 2;
+
+const utils = {
+  clamp(n,min,max){ return Math.min(max,Math.max(min,n)); },
+  safeInt(n,fallback=0){ const v=Number(n); return Number.isFinite(v) ? Math.floor(v) : fallback; },
+  safeNum(n,fallback=0){ const v=Number(n); return Number.isFinite(v) ? v : fallback; },
+  hash(n){ let x = (n|0)+0x6D2B79F5; x = Math.imul(x ^ x>>>15, x|1); x ^= x + Math.imul(x ^ x>>>7, x|61); return ((x ^ x>>>14)>>>0) / 4294967296; },
+  formatTime(minutes){ const m=Math.floor(minutes)%1440; const h=Math.floor(m/60); const mm=m%60; return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0'); },
+  seasonIndex(day){ return Math.floor((day-1)/CONFIG.seasonDays)%4; },
+  seasonDay(day){ return ((day-1)%CONFIG.seasonDays)+1; }
+};
+
+function defaultState(){
+  return {
+    version:SAVE_VERSION,
+    credits:CONFIG.startingCredits,
+    inventory:{seeds:{starroot:CONFIG.startingSeeds},crops:{}},
+    garden:Array.from({length:CONFIG.basePlots},()=>null),
+    day:1,
+    totalElapsedMs:0,
+    weather:{id:'clear',nextChangeAtMs:42_000},
+    market:{byDay:{}},
+    upgrades:{greenhouse:false,expandedGarden:false},
+    meta:{lastSavedAt:Date.now()}
+  };
+}
+
+function normalizeState(raw){
+  const base=defaultState();
+  if(!raw || typeof raw!=='object') return base;
+  const s=JSON.parse(JSON.stringify(base));
+  s.version=SAVE_VERSION;
+  s.credits=Math.max(0,utils.safeInt(raw.credits));
+  const legacyDay=Math.max(1,utils.safeInt(raw.day,1));
+  const rawElapsed=Number(raw.totalElapsedMs);
+  s.totalElapsedMs=Number.isFinite(rawElapsed) && rawElapsed>=0 ? rawElapsed : (legacyDay-1)*CONFIG.totalCycleMs;
+  s.day=Math.max(1,Math.floor(s.totalElapsedMs/CONFIG.totalCycleMs)+1);
+  if(raw.inventory && typeof raw.inventory==='object'){
+    s.inventory.seeds={}; s.inventory.crops={};
+    for(const id of CROP_IDS){
+      const a=utils.safeInt(raw.inventory.seeds?.[id]); if(a>0) s.inventory.seeds[id]=a;
+      const b=utils.safeInt(raw.inventory.crops?.[id]); if(b>0) s.inventory.crops[id]=b;
+    }
+  }
+  const plotCount=raw.upgrades?.expandedGarden ? CONFIG.expandedPlots : CONFIG.basePlots;
+  s.garden=Array.from({length:plotCount},()=>null);
+  if(Array.isArray(raw.garden)) raw.garden.slice(0,plotCount).forEach((p,i)=>{
+    if(!p || typeof p!=='object' || !CROPS[p.cropId]) return;
+    const plantedAt=utils.safeNum(p.plantedAt);
+    if(plantedAt<0) return;
+    s.garden[i]={cropId:p.cropId,plantedAt,harvested:false};
+  });
+  s.meta.lastSavedAt=Math.max(0,utils.safeNum(raw.meta?.lastSavedAt,Date.now()));
+  if(raw.upgrades && typeof raw.upgrades==='object'){
+    s.upgrades.greenhouse=!!raw.upgrades.greenhouse;
+    s.upgrades.expandedGarden=!!raw.upgrades.expandedGarden;
+  }
+  if(raw.weather && WEATHER[raw.weather.id]){
+    if(Number.isFinite(Number(raw.weather.nextChangeAtMs))){
+      s.weather={id:raw.weather.id,nextChangeAtMs:Math.max(0,utils.safeNum(raw.weather.nextChangeAtMs,42_000))};
+    }else{
+      const phase=s.totalElapsedMs%CONFIG.totalCycleMs;
+      const legacyNext=utils.safeNum(raw.weather.nextChangeAt,phase+42_000);
+      const remaining=Math.max(0,legacyNext-phase);
+      s.weather={id:raw.weather.id,nextChangeAtMs:s.totalElapsedMs+remaining};
+    }
+  }
+  if(raw.market && typeof raw.market==='object' && raw.market.byDay && typeof raw.market.byDay==='object'){
+    for(const [day,entry] of Object.entries(raw.market.byDay)){
+      const d=utils.safeInt(day); if(d<1 || !entry || typeof entry!=='object') continue;
+      if(d>s.day+20) continue;
+      const clean={windowStartMs:Math.max(0,utils.safeInt(entry.windowStartMs,15_000)),items:{}};
+      for(const id of MARKET_CROP_POOL){
+        if(entry.items?.[id]) clean.items[id]=Math.max(0,utils.safeInt(entry.items[id]));
+      }
+      s.market.byDay[String(d)]=clean;
+    }
+  }
+  return s;
+}
+
+const SaveSystem = {
+  load(){
+    try{
+      const raw=localStorage.getItem(SAVE_KEY);
+      if(!raw) return {state:defaultState(),hadSave:false};
+      const parsed=JSON.parse(raw);
+      return {state:normalizeState(parsed),hadSave:true};
+    }catch(err){
+      console.warn('Save load failed; starting fresh.',err);
+      return {state:defaultState(),hadSave:false};
+    }
+  },
+  save(state){
+    try{
+      state.meta.lastSavedAt=Date.now();
+      localStorage.setItem(SAVE_KEY,JSON.stringify(state));
+      return true;
+    }catch(err){ console.warn('Save failed.',err); return false; }
+  },
+  reset(){ try{localStorage.removeItem(SAVE_KEY);}catch(err){console.warn(err);} }
+};
+
+const loaded=SaveSystem.load();
+const state=loaded.state;
+
+/* =========================
+   GAME CLOCK
+========================= */
+const GameClock={
+  startedAt:performance.now(),
+  lastFrame:performance.now(),
+  paused:false,
+  update(){
+    const now=performance.now();
+    const rawDelta=now-this.lastFrame; this.lastFrame=now;
+    if(!this.paused){
+      state.totalElapsedMs += Math.min(CONFIG.maxDeltaMs,Math.max(0,rawDelta));
+      const derivedDay=this.dayFromElapsed(state.totalElapsedMs);
+      if(derivedDay!==state.day){ state.day=derivedDay; MarketSystem.ensureDay(state.day); }
+      WeatherSystem.ensureCurrent();
+    }
+  },
+  addOfflineProgress(){
+    const savedAt=utils.safeNum(loaded.state.meta?.lastSavedAt,Date.now());
+    const offline=Math.max(0,Date.now()-savedAt);
+    if(offline>0 && offline<7*24*60*60*1000){
+      state.totalElapsedMs += offline;
+      state.day=this.dayFromElapsed(state.totalElapsedMs);
+    }
+  },
+  dayFromElapsed(ms){ return Math.floor(ms/CONFIG.totalCycleMs)+1; },
+  phaseMs(){ return state.totalElapsedMs%CONFIG.totalCycleMs; },
+  isDay(){ return this.phaseMs()<CONFIG.dayMs; },
+  isNight(){ return !this.isDay(); },
+  dayFraction(){ return this.phaseMs()/CONFIG.totalCycleMs; },
+  minutesIntoPhase(){
+    if(this.isDay()) return this.phaseMs()/CONFIG.dayMs*720; // 12 in-game hours, 06:00-18:00
+    return 720+(this.phaseMs()-CONFIG.dayMs)/CONFIG.nightMs*720; // 18:00-06:00
+  },
+  minutesOfDay(){ return (360+this.minutesIntoPhase())%1440; },
+};
+
+GameClock.addOfflineProgress();
+
+const WeatherSystem={
+  ensureCurrent(){
+    if(state.totalElapsedMs>=state.weather.nextChangeAtMs) this.roll();
+  },
+  roll(){
+    const d=state.day, slot=Math.floor(state.totalElapsedMs/30_000);
+    const r=utils.hash(d*9176+slot*37);
+    const ids=Object.keys(WEATHER);
+    const id=ids[Math.floor(r*ids.length)] || 'clear';
+    const duration=36_000+Math.floor(utils.hash(d*431+slot*53)*28_000);
+    state.weather={id,nextChangeAtMs:state.totalElapsedMs+duration};
+  },
+  current(){ return WEATHER[state.weather.id] || WEATHER.clear; },
+  seasonMultiplier(crop){
+    const season=SEASONS[utils.seasonIndex(state.day)];
+    if(crop.seasons.includes(season)) return 1;
+    return state.upgrades.greenhouse ? 0.93 : 0.72;
+  },
+  greenhouseMultiplier(){ return state.upgrades.greenhouse ? 1.04 : 1; }
+};
+
+const MarketSystem={
+  ensureDay(day){ if(!state.market.byDay[String(day)]) state.market.byDay[String(day)]=this.generate(day); },
+  generate(day){
+    const seed=utils.hash(day*12345+77);
+    const windowStartMs=Math.floor((seed*30_000)/1000)*1000; // 0-30 sec into daytime, stable
+    const items={};
+    const shuffled=[...MARKET_CROP_POOL].sort((a,b)=>utils.hash(day*73+CROP_IDS.indexOf(a))-utils.hash(day*73+CROP_IDS.indexOf(b)));
+    const count=3+Math.floor(utils.hash(day*19)*2);
+    shuffled.slice(0,count).forEach((id,i)=>items[id]=2+Math.floor(utils.hash(day*991+i*17)*3));
+    // Keep Starroot always buyable on the early loop, while still limiting stock.
+    items.starroot=2+Math.floor(utils.hash(day*303)*2);
+    return {windowStartMs,items};
+  },
+  current(){ this.ensureDay(state.day); return state.market.byDay[String(state.day)]; },
+  isOpen(){
+    if(!GameClock.isDay()) return false;
+    const m=this.current(); const p=GameClock.phaseMs();
+    return p>=m.windowStartMs && p<m.windowStartMs+60_000;
+  },
+  secondsToWindow(){
+    if(!GameClock.isDay()) return null;
+    const m=this.current(), p=GameClock.phaseMs();
+    if(p<m.windowStartMs) return Math.ceil((m.windowStartMs-p)/1000);
+    if(p<m.windowStartMs+60_000) return 0;
+    return null;
+  }
+};
+MarketSystem.ensureDay(state.day);
+
+/* =========================
+   GAMEPLAY SYSTEMS
+========================= */
+const InventorySystem={
+  seedCount(id){ return Math.max(0,state.inventory.seeds[id]||0); },
+  cropCount(id){ return Math.max(0,state.inventory.crops[id]||0); },
+  addSeed(id,qty=1){ if(!CROPS[id]) return false; qty=utils.safeInt(qty); if(qty<=0)return false; state.inventory.seeds[id]=this.seedCount(id)+qty; return true; },
+  removeSeed(id,qty=1){ qty=utils.safeInt(qty); if(qty<=0 || this.seedCount(id)<qty)return false; const n=this.seedCount(id)-qty; if(n===0) delete state.inventory.seeds[id]; else state.inventory.seeds[id]=n; return true; },
+  addCrop(id,qty=1){ if(!CROPS[id])return false; qty=utils.safeInt(qty); if(qty<=0)return false; state.inventory.crops[id]=this.cropCount(id)+qty; return true; },
+  removeCrop(id,qty=1){ qty=utils.safeInt(qty); if(qty<=0 || this.cropCount(id)<qty)return false; const n=this.cropCount(id)-qty; if(n===0)delete state.inventory.crops[id]; else state.inventory.crops[id]=n; return true; }
+};
+
+const GardenSystem={
+  selectedSeed:'starroot',
+  plotCount(){return state.upgrades.expandedGarden?CONFIG.expandedPlots:CONFIG.basePlots;},
+  ensurePlotCount(){ const target=this.plotCount(); while(state.garden.length<target)state.garden.push(null); if(state.garden.length>target)state.garden=state.garden.slice(0,target); },
+  plotProgress(plot){
+    if(!plot || !CROPS[plot.cropId]) return 0;
+    const crop=CROPS[plot.cropId];
+    const elapsed=Math.max(0,state.totalElapsedMs-plot.plantedAt);
+    let mult=WeatherSystem.current().growth * WeatherSystem.seasonMultiplier(crop) * WeatherSystem.greenhouseMultiplier();
+    const progress=utils.clamp(elapsed*mult/crop.growthMs,0,1);
+    return progress;
+  },
+  plant(index){
+    this.ensurePlotCount();
+    if(!Number.isInteger(index) || index<0 || index>=state.garden.length) return {ok:false,msg:'That garden plot does not exist.'};
+    const plot=state.garden[index]; const id=this.selectedSeed;
+    if(!CROPS[id]) return {ok:false,msg:'Choose a valid seed.'};
+    if(plot) return {ok:false,msg:'That plot is already occupied.'};
+    if(!InventorySystem.removeSeed(id,1)) return {ok:false,msg:'You do not have that seed.'};
+    state.garden[index]={cropId:id,plantedAt:state.totalElapsedMs,harvested:false};
+    return {ok:true,msg:`Planted ${CROPS[id].name}.`};
+  },
+  harvest(index){
+    if(!Number.isInteger(index) || index<0 || index>=state.garden.length) return {ok:false,msg:'That garden plot does not exist.'};
+    const plot=state.garden[index];
+    if(!plot || !CROPS[plot.cropId]) return {ok:false,msg:'Nothing is planted here.'};
+    const progress=this.plotProgress(plot);
+    if(progress<1) return {ok:false,msg:'That crop is still growing.'};
+    InventorySystem.addCrop(plot.cropId,1); state.garden[index]=null;
+    return {ok:true,msg:`Harvested ${CROPS[plot.cropId].name}.`};
+  },
+  stateOf(plot){ if(!plot)return 'Empty'; const p=this.plotProgress(plot); return p>=1?'Ready to harvest':'Growing'; }
+};
+GardenSystem.ensurePlotCount();
+
+const EconomySystem={
+  buySeed(id){
+    const crop=CROPS[id]; if(!crop)return {ok:false,msg:'Unknown seed.'};
+    if(!MarketSystem.isOpen())return {ok:false,msg:'The market is closed.'};
+    const entry=MarketSystem.current(); const stock=entry.items[id]||0;
+    if(stock<=0)return {ok:false,msg:'That seed is out of stock today.'};
+    if(state.credits<crop.seedPrice)return {ok:false,msg:`You need ${crop.seedPrice} credits.`};
+    state.credits-=crop.seedPrice; InventorySystem.addSeed(id,1); entry.items[id]=stock-1;
+    return {ok:true,msg:`Bought 1 ${crop.name} seed.`};
+  },
+  sellCrop(id){
+    const crop=CROPS[id]; if(!crop)return {ok:false,msg:'Unknown crop.'};
+    if(!MarketSystem.isOpen())return {ok:false,msg:'The market is closed.'};
+    if(!InventorySystem.removeCrop(id,1))return {ok:false,msg:`You do not have any ${crop.name}.`};
+    state.credits+=crop.sellPrice;
+    return {ok:true,msg:`Sold 1 ${crop.name} for ${crop.sellPrice} credits.`};
+  }
+};
+
+const WorkshopSystem={
+  buyGreenhouse(){
+    if(state.upgrades.greenhouse)return {ok:false,msg:'The greenhouse is already built.'};
+    if(state.credits<CONFIG.greenhouseCost)return {ok:false,msg:`You need ${CONFIG.greenhouseCost} credits.`};
+    state.credits-=CONFIG.greenhouseCost; state.upgrades.greenhouse=true;
+    return {ok:true,msg:'The greenhouse is glowing softly around your garden.'};
+  },
+  buyExpansion(){
+    if(state.upgrades.expandedGarden)return {ok:false,msg:'The garden is already expanded.'};
+    if(state.credits<CONFIG.expansionCost)return {ok:false,msg:`You need ${CONFIG.expansionCost} credits.`};
+    state.credits-=CONFIG.expansionCost; state.upgrades.expandedGarden=true; GardenSystem.ensurePlotCount();
+    return {ok:true,msg:'Four new plots have joined the garden.'};
+  }
+};
+
+/* =========================
+   WORLD RENDERER
+========================= */
+const canvas=document.getElementById('world');
+const ctx=canvas.getContext('2d',{alpha:false});
+const WorldRenderer={
+  dpr:1,w:0,h:0,hover:null,stars:[],particles:[],decor:[],lastWorld:null,
+  resize(){
+    this.dpr=1;
+    this.w=Math.max(1,canvas.clientWidth); this.h=Math.max(1,canvas.clientHeight);
+    // Render the world on a deliberately smaller pixel grid, then let CSS scale it
+    // with nearest-neighbour sampling. This creates real pixel clusters rather than
+    // merely applying a visual pixel filter to full-resolution vectors.
+    const pixelScale=Math.min(.56,Math.max(.42,720/Math.max(320,this.w)));
+    canvas.width=Math.max(240,Math.round(this.w*pixelScale));
+    canvas.height=Math.max(180,Math.round(this.h*pixelScale));
+    ctx.setTransform(canvas.width/this.w,0,0,canvas.height/this.h,0,0);
+    ctx.imageSmoothingEnabled=false;
+    this.buildParticles(); this.buildDecor();
+  },
+  buildParticles(){
+    const count=Math.max(55,Math.floor(this.w*this.h/22000));
+    this.stars=Array.from({length:count},(_,i)=>({x:utils.hash(i*17)*this.w,y:utils.hash(i*31)*this.h,r:.7+utils.hash(i*53)*1.6,a:.2+utils.hash(i*67)*.7,tw:utils.hash(i*71)*6.28,type:i%7===0?'cross':'dot'}));
+    this.particles=Array.from({length:24},(_,i)=>({x:utils.hash(i*93)*this.w,y:utils.hash(i*101)*this.h,r:1+utils.hash(i*111)*2,s:.08+utils.hash(i*121)*.22,phase:utils.hash(i*131)*6.28}));
+  },
+  buildDecor(){
+    this.decor=[];
+    for(let i=0;i<30;i++)this.decor.push({x:.08+utils.hash(i*29)*.84,y:.16+utils.hash(i*47)*.68,type:i%5,scale:.6+utils.hash(i*71)*.55});
+  },
+  world(){
+    const w=Math.min(this.w*.86,1040), h=Math.min(this.h*.68,620);
+    const x=(this.w-w)/2, y=Math.min(this.h*.53-h/2,this.h*.78-h);
+    const w2=Math.max(320,w), h2=Math.max(230,h);
+    this.lastWorld={x,y,w:w2,h:h2,cx:x+w2/2,cy:y+h2/2}; return this.lastWorld;
+  },
+  hitZones(){
+    const I=this.lastWorld||this.world();
+    return {
+      workshop:{x:I.x+I.w*.58,y:I.y+I.h*.13,w:I.w*.23,h:I.h*.25,label:'Workshop'},
+      cabin:{x:I.x+I.w*.12,y:I.y+I.h*.13,w:I.w*.27,h:I.h*.27,label:'Cabin'},
+      garden:{x:I.x+I.w*.30,y:I.y+I.h*.47,w:I.w*.41,h:I.h*.38,label:'Garden'},
+      market:{x:I.x+I.w*.75,y:I.y+I.h*.40,w:I.w*.18,h:I.h*.28,label:'Market Tent'}
+    };
+  },
+  snap(v){return Math.round(v*2)/2},
+  poly(points,fill,stroke=null,line=1){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.stroke()}},
+  pixelLine(x1,y1,x2,y2,color,width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='square';ctx.beginPath();ctx.moveTo(this.snap(x1),this.snap(y1));ctx.lineTo(this.snap(x2),this.snap(y2));ctx.stroke()},
+  draw(time){
+    const I=this.world(), phase=GameClock.phaseMs(), isNight=GameClock.isNight();
+    const dayProgress=phase/CONFIG.totalCycleMs;
+    const sunBlend=GameClock.isDay()?1:0;
+    const twilight=phase<9000?1-phase/9000:(phase>CONFIG.dayMs?Math.min(1,(phase-CONFIG.dayMs)/9000):0);
+    const sky=ctx.createLinearGradient(0,0,0,this.h);
+    if(isNight){sky.addColorStop(0,'#12172b');sky.addColorStop(.58,'#252849');sky.addColorStop(1,'#17192e');}
+    else {sky.addColorStop(0,'#5f6284');sky.addColorStop(.55,'#39405f');sky.addColorStop(1,'#232842');}
+    if(twilight>0){const t=ctx.createLinearGradient(0,0,this.w,0);t.addColorStop(0,'#7a6b83');t.addColorStop(.5,'#675f79');t.addColorStop(1,'#3e4d6b');ctx.save();ctx.globalAlpha=.34*twilight;ctx.fillStyle=t;ctx.fillRect(0,0,this.w,this.h);ctx.restore();}
+    ctx.fillStyle=sky;ctx.fillRect(0,0,this.w,this.h);
+    this.drawNebulae(time,isNight);
+    this.drawCelestials(time,isNight);
+    this.drawWeatherAtmosphere(time,isNight);
+    for(const s of this.stars){const tw=.72+.28*Math.sin(s.tw+time*.0013);ctx.globalAlpha=isNight?s.a*tw:s.a*tw*.62;ctx.fillStyle=s.type==='cross'?'#f5dcaa':'#f8efd2';const x=this.snap(s.x),y=this.snap(s.y);if(s.type==='cross'){ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}else ctx.fillRect(x,y,Math.max(1,Math.ceil(s.r)),Math.max(1,Math.ceil(s.r)));}ctx.globalAlpha=1;
+    for(const p of this.particles){const xx=(p.x+Math.sin(time*.00008+p.phase)*8+this.w)%this.w;const yy=(p.y+Math.cos(time*.00006+p.phase)*5+this.h)%this.h;ctx.globalAlpha=isNight?.18:.09;ctx.fillStyle='#ead69a';ctx.fillRect(this.snap(xx),this.snap(yy),p.r,p.r)}ctx.globalAlpha=1;
+
+    // Island shadow and layered rim.
+    this.drawIsland(I,isNight);
+    this.drawTerrainDetails(I,isNight);
+    this.drawPath(I);
+    this.drawDecorations(I,isNight);
+    const z=this.hitZones();
+    this.drawCabin(z.cabin,isNight);
+    this.drawWorkshop(z.workshop,isNight);
+    this.drawMarket(z.market,isNight,MarketSystem.isOpen());
+    this.drawGarden(I,z.garden,isNight);
+    this.drawFarmer(I,isNight,time);
+    if(this.hover){const b=z[this.hover];if(b){ctx.save();ctx.strokeStyle='#f6dc8e';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.globalAlpha=.9;this.roundRect(b.x-5,b.y-5,b.w+10,b.h+10,13,null,true);ctx.restore();}}
+    ctx.globalAlpha=1;
+  },
+  drawNebulae(time,isNight){
+    ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=isNight?.16:.11;
+    const g1=ctx.createRadialGradient(this.w*.2+Math.sin(time*.00003)*30,this.h*.32,10,this.w*.2,this.h*.32,this.w*.48);g1.addColorStop(0,'#b57da7');g1.addColorStop(1,'transparent');ctx.fillStyle=g1;ctx.fillRect(0,0,this.w,this.h);
+    const g2=ctx.createRadialGradient(this.w*.82+Math.cos(time*.000028)*26,this.h*.68,15,this.w*.82,this.h*.68,this.w*.42);g2.addColorStop(0,'#6289b0');g2.addColorStop(1,'transparent');ctx.fillStyle=g2;ctx.fillRect(0,0,this.w,this.h);
+    ctx.restore();
+  },
+  drawCelestials(time,isNight){
+    this.drawPlanet(this.w*.10,this.h*.25,46,'#5a658f','#313858',isNight);this.drawPlanet(this.w*.88,this.h*.19,31,'#8c6278','#4d3e60',isNight);this.drawPlanet(this.w*.76,this.h*.86,19,'#607f89','#374f5d',isNight);
+    const mx=this.w*.77+Math.sin(time*.00012)*6,my=this.h*.27;ctx.save();ctx.globalAlpha=isNight?.95:.6;ctx.strokeStyle='#a9b2c4';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(mx,my,36,8,.2,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#d6c68c';ctx.fillRect(mx-3,my-3,6,6);ctx.restore();
+  },
+  drawWeatherAtmosphere(time,isNight){
+    const id=WeatherSystem.current().id; if(id==='clear') return;
+    ctx.save();
+    if(id==='drizzle'){
+      ctx.globalAlpha=isNight?.15:.10;ctx.strokeStyle='#b9d8d2';ctx.lineWidth=1;
+      for(let i=0;i<38;i++){const x=(utils.hash(i*17)*this.w+time*.028*(.3+utils.hash(i*33)))%this.w,y=(utils.hash(i*29)*this.h+time*.055)%this.h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-2,y+6);ctx.stroke()}
+    }else if(id==='shower'){
+      ctx.globalAlpha=isNight?.28:.16;ctx.strokeStyle='#f0d28a';ctx.lineWidth=2;
+      for(let i=0;i<7;i++){const x=(utils.hash(i*41)*this.w-time*.08*(1+i*.1))%this.w,y=(utils.hash(i*73)*this.h+time*.04)%this.h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-7,y+13);ctx.stroke()}
+    }else if(id==='flare'){
+      ctx.globalAlpha=.11;const g=ctx.createRadialGradient(this.w*.82,this.h*.15,6,this.w*.82,this.h*.15,90);g.addColorStop(0,'#f3d687');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(this.w*.82,this.h*.15,90,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.24;ctx.fillStyle='#efca76';for(let i=0;i<5;i++){const x=this.w*.82+(i-2)*18;ctx.fillRect(x,this.h*.15-(i%2)*6,2,18+i*3)}
+    }else if(id==='winds'){
+      ctx.globalAlpha=.13;ctx.strokeStyle='#d2c29d';ctx.lineWidth=2;for(let i=0;i<9;i++){const y=(i+.5)*this.h/10+Math.sin(time*.001+i)*7;ctx.beginPath();ctx.moveTo(-20,y);ctx.quadraticCurveTo(this.w*.35,y-7,this.w*.72,y+3);ctx.stroke()}
+    }else if(id==='mist'){
+      ctx.globalAlpha=isNight?.12:.09;const g=ctx.createLinearGradient(0,this.h*.34,this.w,this.h*.64);g.addColorStop(0,'transparent');g.addColorStop(.45,'#a784aa');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,this.h*.24,this.w,this.h*.5)
+    }
+    ctx.restore();
+  },
+  drawPlanet(x,y,r,c1,c2,isNight){ctx.save();ctx.globalAlpha=isNight?.95:.72;ctx.fillStyle=c1;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c2;ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,r*1.42,r*.28,-.18,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(255,235,190,.12)';ctx.fillRect(x-r*.45,y-r*.28,r*.3,r*.12);ctx.restore();},
+  drawIsland(I,isNight){
+    const season=SEASONS[utils.seasonIndex(state.day)];
+    const ox=I.x+8,oy=I.y+11,w=I.w,h=I.h;
+    const outline=[ [ox+36,oy],[ox+w*.25,oy],[ox+w*.37,oy+5],[ox+w*.62,oy+2],[ox+w-38,oy+5],[ox+w-7,oy+34],[ox+w,oy+h*.34],[ox+w-4,oy+h*.72],[ox+w-34,oy+h-5],[ox+w*.68,oy+h],[ox+w*.43,oy+h-4],[ox+w*.18,oy+h-2],[ox+8,oy+h-34],[ox,oy+h*.68],[ox+4,oy+h*.35] ];
+    this.poly(outline,'rgba(7,10,16,.58)');
+    const rim=outline.map(([x,y])=>[x-6,y-7]);this.poly(rim,isNight?'#716b59':(season==='Winter'?'#b7b5a4':'#b5a477'));
+    const ground=season==='Autumn'?(isNight?'#5e6959':'#8e9670'):season==='Winter'?(isNight?'#5f6a66':'#a2ad9f'):season==='Summer'?(isNight?'#5b735e':'#89a376'):(isNight?'#5f715f':'#8fa477');
+    const inner=outline.map(([x,y])=>[x-10,y-11]);this.poly(inner,ground,'#736f58',2);
+    // Ground color pockets.
+    ctx.save();ctx.globalAlpha=isNight?.22:.18;for(let i=0;i<42;i++){const x=I.x+16+utils.hash(i*17)*I.w,y=I.y+16+utils.hash(i*31)*I.h;ctx.fillStyle=i%3===0?'#c8b781':i%3===1?'#d6c590':'#5b795e';ctx.fillRect(this.snap(x),this.snap(y),4+utils.hash(i*47)*30,2+utils.hash(i*59)*6)}ctx.restore();
+    // Mossy island edge pixels.
+    const edge=isNight?'#8a7c62':'#c8b88b';ctx.fillStyle=edge;for(let i=0;i<18;i++){const t=i/18;const ex=I.x+I.w*(.05+t*.9),ey=I.y+I.h*.98+Math.sin(i*2.2)*2;ctx.fillRect(this.snap(ex),this.snap(ey),8,3)}
+  },
+  drawTerrainDetails(I,isNight){
+    const details=[{x:.09,y:.50,type:'rock',s:1.0},{x:.17,y:.72,type:'flowers',s:1.1},{x:.78,y:.62,type:'crystal',s:1.0},{x:.88,y:.34,type:'grass',s:1.05},{x:.67,y:.85,type:'flowers',s:.8},{x:.30,y:.27,type:'rock',s:.8},{x:.51,y:.18,type:'grass',s:.75},{x:.90,y:.79,type:'rock',s:.75}];
+    for(const d of details){const x=I.x+I.w*d.x,y=I.y+I.h*d.y;if(d.type==='rock')this.drawRock(x,y,d.s,isNight);else if(d.type==='flowers')this.drawFlowers(x,y,d.s,isNight);else if(d.type==='crystal')this.drawCrystal(x,y,d.s,isNight);else this.drawGrassCluster(x,y,d.s,isNight)}
+  },
+  drawPath(I){ctx.save();ctx.strokeStyle='#b4a47b';ctx.lineWidth=15;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(I.x+I.w*.17,I.y+I.h*.75);ctx.quadraticCurveTo(I.x+I.w*.37,I.y+I.h*.62,I.x+I.w*.53,I.y+I.h*.69);ctx.quadraticCurveTo(I.x+I.w*.68,I.y+I.h*.75,I.x+I.w*.84,I.y+I.h*.63);ctx.stroke();ctx.lineWidth=8;ctx.strokeStyle='#d7ca9f';ctx.stroke();for(let i=0;i<10;i++){const t=i/9;const px=I.x+I.w*(.20+t*.60);const py=I.y+I.h*(.73-.08*Math.sin(t*Math.PI));ctx.fillStyle=i%2?'#b19e77':'#c4b386';ctx.fillRect(this.snap(px),this.snap(py),3,2)}ctx.restore()},
+  drawDecorations(I,isNight){for(const d of this.decor){if(d.x<.12||d.x>.93||d.y<.16||d.y>.83)continue;const x=I.x+I.w*d.x,y=I.y+I.h*d.y;if((d.x>.28&&d.x<.72&&d.y>.43&&d.y<.86)||(d.x>.08&&d.x<.95&&d.y<.44))continue;if(d.type===0)this.drawGrassCluster(x,y,d.scale,isNight);else if(d.type===1)this.drawFlowers(x,y,d.scale,isNight);else if(d.type===2)this.drawRock(x,y,d.scale,isNight);else if(d.type===3)this.drawMushroom(x,y,d.scale,isNight);else this.drawCrystal(x,y,d.scale,isNight)}},
+  drawRock(x,y,s,isNight){ctx.save();ctx.translate(x,y);ctx.fillStyle=isNight?'#4c5360':'#62655f';this.poly([[0,6*s],[3*s,0],[13*s,-3*s],[21*s,2*s],[24*s,9*s],[18*s,13*s],[4*s,12*s]],ctx.fillStyle);ctx.fillStyle=isNight?'#697080':'#868477';ctx.fillRect(7*s,0,8*s,3*s);ctx.restore()},
+  drawGrassCluster(x,y,s,isNight){ctx.save();ctx.strokeStyle=isNight?'#5f836d':'#648b6d';ctx.lineWidth=Math.max(2,2*s);for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x+i*4*s,y+8*s);ctx.lineTo(x+(-5+i*5)*s,y-8*s-(i%2)*4*s);ctx.stroke()}ctx.restore()},
+  drawFlowers(x,y,s,isNight){ctx.save();ctx.fillStyle=isNight?'#9f7995':'#b4778e';for(let i=0;i<3;i++){const xx=x+i*7*s-7*s;ctx.fillRect(xx,y,4*s,4*s);ctx.fillRect(xx+2*s,y-2*s,2*s,2*s)}ctx.fillStyle='#e4c979';ctx.fillRect(x-1*s,y+2*s,3*s,3*s);ctx.restore()},
+  drawCrystal(x,y,s,isNight){ctx.save();ctx.fillStyle=isNight?'#7aaeb2':'#729c9d';this.poly([[x,y+12*s],[x+5*s,y-5*s],[x+11*s,y+4*s],[x+8*s,y+14*s]],ctx.fillStyle);ctx.fillStyle=isNight?'#d7e9d6':'#b8dad1';ctx.fillRect(x+5*s,y-4*s,2*s,10*s);ctx.restore();},
+  drawMushroom(x,y,s,isNight){ctx.save();ctx.fillStyle=isNight?'#8d6c7e':'#ae6f7c';ctx.fillRect(x+4*s,y+1*s,11*s,6*s);ctx.fillRect(x+7*s,y+7*s,5*s,7*s);ctx.fillStyle='#e4d2b4';ctx.fillRect(x+7*s,y+4*s,2*s,2*s);ctx.restore()},
+  buildingShadow(b){ctx.save();ctx.fillStyle='rgba(19,20,23,.25)';this.roundRect(b.x+8,b.y+b.h*.72,b.w*.74,b.h*.23,14,'rgba(19,20,23,.22)');ctx.restore()},
+  drawCabin(b,isNight){
+    const x=b.x+8,y=b.y+5,w=b.w-16,h=b.h-6;this.buildingShadow(b);ctx.save();
+    // rear wall
+    ctx.fillStyle=isNight?'#5a4a47':'#8f6959';ctx.fillRect(x+w*.10,y+h*.36,w*.78,h*.43);
+    // timber beams
+    ctx.fillStyle=isNight?'#3d3840':'#5d4d4a';ctx.fillRect(x+w*.16,y+h*.42,6,h*.34);ctx.fillRect(x+w*.46,y+h*.39,6,h*.37);ctx.fillRect(x+w*.73,y+h*.42,6,h*.34);
+    // roof silhouette
+    this.poly([[x+w*.02,y+h*.38],[x+w*.22,y+h*.13],[x+w*.51,y+.02*h],[x+w*.98,y+h*.35],[x+w*.91,y+h*.45],[x+w*.50,y+h*.19],[x+w*.12,y+h*.46]],isNight?'#4c4357':'#7d5b75','#3b3645',2);
+    // roof highlights
+    ctx.fillStyle=isNight?'#726277':'#9c7189';ctx.fillRect(x+w*.49,y+h*.10,w*.28,4);ctx.fillRect(x+w*.22,y+h*.22,w*.18,4);
+    // door / windows
+    ctx.fillStyle='#5d4e43';ctx.fillRect(x+w*.42,y+h*.53,w*.15,h*.26);ctx.fillStyle=isNight?'#f0cf7a':'#d4c69d';ctx.fillRect(x+w*.455,y+h*.59,5,5);
+    const win=isNight?'#eed27e':'#8fb5b7';ctx.fillStyle=win;ctx.fillRect(x+w*.22,y+h*.48,w*.14,h*.12);ctx.fillRect(x+w*.64,y+h*.48,w*.14,h*.12);ctx.fillStyle='rgba(44,52,68,.45)';ctx.fillRect(x+w*.285,y+h*.48,2,h*.12);ctx.fillRect(x+w*.22,y+h*.535,w*.14,2);ctx.fillRect(x+w*.705,y+h*.48,2,h*.12);ctx.fillRect(x+w*.64,y+h*.535,w*.14,2);
+    if(isNight)this.drawGlow(x+w*.71,y+h*.54,26,'#f2cf7c',.16);
+    // planter + chimney
+    ctx.fillStyle='#866f56';ctx.fillRect(x+w*.08,y+h*.73,w*.19,5);this.drawFlowers(x+w*.18,y+h*.69,.65,isNight);ctx.fillStyle='#545560';ctx.fillRect(x+w*.76,y+h*.03,10,h*.21);ctx.fillStyle='#7e7a79';ctx.fillRect(x+w*.73,y+h*.02,16,4);
+    ctx.restore();this.label(x+w/2,y-7,'CABIN',false);
+  },
+  drawWorkshop(b,isNight){
+    const x=b.x+8,y=b.y+6,w=b.w-16,h=b.h-7;this.buildingShadow(b);ctx.save();
+    ctx.fillStyle=isNight?'#46535b':'#667c7c';ctx.fillRect(x+w*.10,y+h*.35,w*.80,h*.43);
+    ctx.fillStyle=isNight?'#39444c':'#7e9491';ctx.fillRect(x+w*.14,y+h*.41,w*.72,5);ctx.fillRect(x+w*.14,y+h*.62,w*.72,5);
+    // roof
+    this.poly([[x+w*.03,y+h*.38],[x+w*.18,y+h*.12],[x+w*.52,y],[x+w*.97,y+h*.23],[x+w*.90,y+h*.42],[x+w*.55,y+h*.19],[x+w*.11,y+h*.48]],isNight?'#384653':'#556879','#2f3945',2);
+    ctx.fillStyle='#87a6a7';ctx.fillRect(x+w*.22,y+h*.16,w*.20,4);ctx.fillStyle='#be8c78';ctx.fillRect(x+w*.61,y+h*.16,w*.15,4);
+    // central door and windows
+    ctx.fillStyle='#384148';ctx.fillRect(x+w*.39,y+h*.48,w*.22,h*.30);ctx.fillStyle='#d4ad65';ctx.fillRect(x+w*.45,y+h*.58,6,6);
+    const wx=isNight?'#e9ca78':'#91c2bd';ctx.fillStyle=wx;ctx.fillRect(x+w*.17,y+h*.48,w*.14,h*.12);ctx.fillRect(x+w*.69,y+h*.48,w*.14,h*.12);
+    ctx.fillStyle='#43505a';ctx.fillRect(x+w*.235,y+h*.48,2,h*.12);ctx.fillRect(x+w*.17,y+h*.535,w*.14,2);ctx.fillRect(x+w*.755,y+h*.48,2,h*.12);ctx.fillRect(x+w*.69,y+h*.535,w*.14,2);
+    // workbench + pipes
+    ctx.fillStyle='#7c604f';ctx.fillRect(x+w*.08,y+h*.73,w*.28,4);ctx.fillStyle='#9b8065';ctx.fillRect(x+w*.18,y+h*.66,w*.07,h*.07);ctx.fillStyle='#6e7d78';ctx.fillRect(x+w*.72,y+h*.66,w*.08,h*.07);ctx.fillStyle='#879795';ctx.fillRect(x+w*.75,y+h*.56,4,h*.10);ctx.fillRect(x+w*.79,y+h*.54,18,4);
+    ctx.fillStyle=isNight?'#f0ce78':'#89b7b0';ctx.fillRect(x+w*.76,y+h*.47,5,5);if(isNight)this.drawGlow(x+w*.78,y+h*.50,30,'#e9cb7a',.18);
+    ctx.fillStyle='#8f7a5d';ctx.fillRect(x+w*.51,y+h*.03,7,h*.18);ctx.fillRect(x+w*.47,y+h*.02,15,4);
+    ctx.restore();this.label(x+w/2,y-7,'WORKSHOP',false);
+  },
+  drawMarket(b,isNight,open){
+    const x=b.x+6,y=b.y+4,w=b.w-12,h=b.h-4;this.buildingShadow(b);ctx.save();
+    // stall table
+    ctx.fillStyle='#6b4d4b';ctx.fillRect(x+w*.20,y+h*.55,w*.60,h*.20);ctx.fillStyle='#9b745b';ctx.fillRect(x+w*.18,y+h*.53,w*.64,5);
+    // canopy panels
+    this.poly([[x+w*.08,y+h*.53],[x+w*.17,y+h*.18],[x+w*.50,y+h*.08],[x+w*.83,y+h*.18],[x+w*.93,y+h*.53]],isNight?'#5a415b':'#7d5672','#403547',2);
+    const stripes=isNight?['#654b68','#786070']:['#9b637d','#bc7a8f'];for(let i=0;i<5;i++){const a=i/5;this.poly([[x+w*(.16+a*.65),y+h*.19],[x+w*(.24+a*.65),y+h*.15],[x+w*(.31+a*.65),y+h*.52],[x+w*(.21+a*.65),y+h*.52]],stripes[i%2])}
+    // sign
+    ctx.fillStyle='#dfc47f';ctx.fillRect(x+w*.36,y+h*.03,w*.28,h*.11);ctx.fillStyle='#514b50';ctx.fillRect(x+w*.40,y+h*.055,w*.20,2);
+    // hanging lanterns
+    this.drawLantern(x+w*.17,y+h*.36,isNight,open);this.drawLantern(x+w*.83,y+h*.36,isNight,open);
+    // produce
+    this.drawCrate(x+w*.28,y+h*.61,'#9c7a5a');this.drawCrate(x+w*.60,y+h*.61,'#7e755b');
+    if(open){ctx.fillStyle='#e3c46e';ctx.fillRect(x+w*.22,y+h*.46,w*.12,5);ctx.fillRect(x+w*.66,y+h*.46,w*.12,5)}
+    ctx.restore();this.label(x+w/2,y-7,open?'MARKET • OPEN':'MARKET',false);
+  },
+  drawCrate(x,y,c){ctx.fillStyle=c;ctx.fillRect(x,y,24,12);ctx.fillStyle='rgba(58,45,39,.28)';ctx.fillRect(x+3,y+3,18,2);ctx.fillRect(x+11,y,2,12)},
+  drawLantern(x,y,isNight,open){ctx.save();ctx.strokeStyle='#5b514e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle=(isNight||open)?'#efca76':'#7e6a64';ctx.fillRect(x-4,y,8,10);if(isNight||open)this.drawGlow(x,y+5,24,'#f2cf7c',.12);ctx.restore()},
+  drawGarden(I,b,isNight){
+    const x=b.x,y=b.y,w=b.w,h=b.h;ctx.save();
+    // Garden bed framing.
+    ctx.fillStyle='rgba(88,69,49,.28)';this.roundRect(x+4,y+7,w-8,h-3,18,ctx.fillStyle);ctx.fillStyle=state.upgrades.greenhouse?'#92a7a1':'#7f6b51';this.roundRect(x,y,w,h,18,ctx.fillStyle);ctx.fillStyle=state.upgrades.greenhouse?'rgba(214,239,237,.18)':'#a08a63';this.roundRect(x+6,y+6,w-12,h-12,15,ctx.fillStyle);
+    if(state.upgrades.greenhouse)this.drawGreenhouseFrame(x,y,w,h,isNight);
+    // paths inside garden
+    ctx.strokeStyle=state.upgrades.greenhouse?'#9db8ae':'#c0ad82';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(x+w*.05,y+h*.50);ctx.lineTo(x+w*.95,y+h*.50);ctx.stroke();ctx.beginPath();ctx.moveTo(x+w*.50,y+h*.05);ctx.lineTo(x+w*.50,y+h*.95);ctx.stroke();
+    const cols=state.upgrades.expandedGarden?5:3;const rows=Math.ceil(GardenSystem.plotCount()/cols);const gap=12;const pw=(w-28-gap*(cols-1))/cols,ph=(h-28-gap*(rows-1))/rows;
+    for(let i=0;i<GardenSystem.plotCount();i++){const c=i%cols,r=Math.floor(i/cols),px=x+14+c*(pw+gap),py=y+14+r*(ph+gap),plot=state.garden[i],prog=plot?GardenSystem.plotProgress(plot):0;this.drawPlot(px,py,pw,ph,plot,prog,isNight,i)}
+    ctx.restore();this.label(x+w/2,y-7,'GARDEN',false);
+  },
+  drawGreenhouseFrame(x,y,w,h,isNight){ctx.save();ctx.strokeStyle=isNight?'rgba(193,223,219,.58)':'rgba(226,238,221,.72)';ctx.lineWidth=2;for(let i=0;i<4;i++){const t=i/3;ctx.beginPath();ctx.moveTo(x+w*(.10+t*.80),y+h*.05);ctx.lineTo(x+w*(.10+t*.80),y+h*.93);ctx.stroke()}ctx.beginPath();ctx.moveTo(x+w*.10,y+h*.09);ctx.quadraticCurveTo(x+w*.50,y-h*.01,x+w*.90,y+h*.09);ctx.stroke();ctx.fillStyle='rgba(220,243,239,.10)';ctx.fillRect(x+w*.12,y+h*.12,w*.76,h*.74);ctx.restore()},
+  drawPlot(x,y,w,h,plot,prog,isNight,i){
+    const soil=isNight?'#5a4b42':'#755940',soil2=isNight?'#776354':'#9b7756';this.roundRect(x,y,w,h,8,soil);this.roundRect(x+3,y+3,w-6,h-6,6,soil2);ctx.fillStyle=isNight?'#8b765f':'#b08b63';ctx.fillRect(x+7,y+3,Math.max(4,w*.22),2);ctx.fillRect(x+3,y+10,2,Math.max(4,h*.26));
+    ctx.save();ctx.globalAlpha=.18;ctx.fillStyle='#e7cca2';for(let k=0;k<5;k++)ctx.fillRect(x+6+utils.hash(i*17+k)*Math.max(2,w-18),y+7+utils.hash(i*21+k)*Math.max(2,h-18),2,2);ctx.restore();
+    if(!plot){this.drawTinyMarker(x+w*.5,y+h*.58,isNight);return}
+    const crop=CROPS[plot.cropId];const stage=prog<.28?0:prog<.62?1:prog<1?2:3;this.drawCropSprite(x+w*.5,y+h*.57,Math.min(w,h)*.48,crop,stage,isNight);
+    if(stage===3){ctx.fillStyle='#f1d17d';ctx.fillRect(x+w*.50-2,y+5,4,4)}
+    ctx.fillStyle='#d7c88e';ctx.fillRect(x+5,y+h-7,w-10,3);ctx.fillStyle=stage===3?'#e5c56c':'#79a08a';ctx.fillRect(x+5,y+h-7,(w-10)*prog,3);
+  },
+  drawTinyMarker(x,y,isNight){ctx.fillStyle=isNight?'#7b6d59':'#cdbb8f';ctx.fillRect(x-5,y,10,2);ctx.fillRect(x-2,y-5,4,10);ctx.fillStyle=isNight?'#98b7a5':'#748f72';ctx.fillRect(x-1,y-8,2,4)},
+  drawCropSprite(x,y,s,crop,stage,isNight){
+    const c=crop.color, dark=this.shade(c,-35), light=this.shade(c,30);ctx.save();ctx.translate(x,y);
+    if(crop.id==='starroot'){ctx.fillStyle='#547c63';ctx.fillRect(-2,s*.08,4,s*.38);ctx.fillStyle=dark;ctx.fillRect(-11,-s*.16,13,6);ctx.fillStyle=c;this.poly([[-13,-s*.20],[-5,-s*.32],[4,-s*.24],[8,-s*.05],[3,s*.06],[-7,s*.01]],c);if(stage>=1){ctx.fillStyle=light;ctx.fillRect(-3,-s*.22,4,4)}}
+    else if(crop.id==='moonberry'){ctx.strokeStyle='#5f826b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,s*.18);ctx.lineTo(-2,-s*.24);ctx.stroke();ctx.fillStyle=c;for(const p of [[-10,-10],[2,-14],[11,-7],[7,5],[-5,2]]){if(stage>=1)ctx.fillRect(p[0]*s/18,p[1]*s/18,8*s/18,8*s/18)}ctx.fillStyle=light;ctx.fillRect(4,-9,3,3)}
+    else if(crop.id==='glowvine'){ctx.strokeStyle='#5d876f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,s*.22);ctx.quadraticCurveTo(-s*.1,0,s*.10,-s*.24);ctx.stroke();ctx.fillStyle=c;for(let j=0;j<4;j++){const yy=-s*.20+j*8;ctx.fillRect(-7-j%2*2,yy,7,4)}}
+    else if(crop.id==='cometroot'){ctx.fillStyle='#587a64';ctx.fillRect(-2,0,4,14);ctx.fillStyle=c;ctx.fillRect(-8,-5,16,13);ctx.fillStyle=light;ctx.fillRect(-4,-9,8,5);}
+    else if(crop.id==='starpetal'){ctx.fillStyle='#597867';ctx.fillRect(-2,0,4,12);ctx.fillStyle=c;const pts=[[0,-12],[-10,-3],[-7,8],[7,8],[10,-3]];for(const [px,py] of pts)ctx.fillRect(px-3,py-3,6,6);ctx.fillStyle=light;ctx.fillRect(-2,-3,4,4)}
+    else if(crop.id==='voidmelon'){ctx.fillStyle='#587865';ctx.fillRect(-2,2,4,12);ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,-2,13,0,Math.PI*2);ctx.fill();ctx.fillStyle=light;ctx.fillRect(-5,-9,6,4);if(stage===3){ctx.fillStyle='#3d3158';ctx.fillRect(-3,-2,6,6)}}
+    else if(crop.id==='nebulime'){ctx.fillStyle='#63806e';ctx.fillRect(-2,1,4,13);ctx.fillStyle=c;ctx.fillRect(-11,-5,22,8);ctx.fillRect(-7,-13,14,8);ctx.fillStyle=light;ctx.fillRect(1,-10,4,4)}
+    else {ctx.fillStyle='#65806a';ctx.fillRect(-2,1,4,13);ctx.fillStyle=c;ctx.fillRect(-10,-4,20,9);ctx.fillStyle=light;ctx.fillRect(-4,-12,9,7)}
+    if(stage===0){ctx.globalAlpha=.55;ctx.fillStyle='#78a07e';ctx.fillRect(-2,-2,4,9)}
+    if(stage===1){ctx.fillStyle='rgba(255,240,184,.28)';ctx.fillRect(-s*.18,-s*.18,5,4)}
+    if(stage===3 && isNight)this.drawGlow(0,-5,24,c,.12);
+    ctx.restore();
+  },
+  shade(hex,amt){const n=parseInt(hex.slice(1),16),r=utils.clamp((n>>16)+amt,0,255),g=utils.clamp(((n>>8)&255)+amt,0,255),b=utils.clamp((n&255)+amt,0,255);return `rgb(${r},${g},${b})`},
+  drawFarmer(I,isNight,time){const x=I.x+I.w*.56+Math.sin(time*.0011)*3,y=I.y+I.h*.64;ctx.save();ctx.translate(x,y);ctx.fillStyle='rgba(25,26,31,.28)';ctx.fillRect(-7,10,14,4);ctx.fillStyle=isNight?'#546b78':'#6f8891';ctx.fillRect(-7,-6,14,15);ctx.fillStyle='#a5c3c0';ctx.fillRect(-5,-13,10,8);ctx.fillStyle=isNight?'#f1d180':'#d6e3cc';ctx.fillRect(-3,-12,6,3);ctx.fillStyle='#3d4857';ctx.fillRect(-9,-2,3,7);ctx.fillRect(6,-2,3,7);ctx.fillStyle='#b07d67';ctx.fillRect(-5,9,4,5);ctx.fillRect(2,9,4,5);ctx.restore()},
+  drawGlow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore()},
+  label(x,y,t,strong=true){ctx.save();ctx.font=`800 ${strong?9:8}px "Trebuchet MS",sans-serif`;ctx.textAlign='center';const width=Math.max(76,ctx.measureText(t).width+18);ctx.fillStyle='rgba(28,32,44,.83)';this.roundRect(x-width/2,y-12,width,16,8,'rgba(28,32,44,.83)');ctx.fillStyle='#f5e6bd';ctx.fillText(t,x,y-.5);ctx.restore()},
+  roundRect(x,y,w,h,r,fill,stroke=false){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.stroke()} }
+};
+
+/* =========================
+   UI MANAGER
+========================= */
+const modalRoot=document.getElementById('modalRoot');
+const UI={
+  current:null,gardenSeed:'starroot',
+  open(type){this.current=type;this.render();modalRoot.classList.add('open')},
+  close(){this.current=null;modalRoot.classList.remove('open');modalRoot.innerHTML=''},
+  icon(id){const c=CROPS[id]?.color||'#8aa89a',d=CROPS[id]?WorldRenderer.shade(c,-30):'#5f7081';return `<span class="miniIcon"><svg viewBox="0 0 28 28" width="22" height="22" aria-hidden="true"><rect x="12" y="12" width="4" height="11" rx="1" fill="#537660"/><rect x="8" y="8" width="7" height="6" rx="2" fill="${c}"/><rect x="14" y="5" width="7" height="7" rx="2" fill="${d}"/><rect x="17" y="7" width="2" height="2" fill="#f8efcf"/></svg></span>`},
+  head(icon,title,sub){return `<div class="panelHead"><div class="panelIcon">${icon}</div><div><h2>${title}</h2><div class="sub">${sub}</div></div></div>`},
+  shell(icon,title,sub,body){modalRoot.innerHTML=`<div class="panel"><button class="btn close" data-action="close" aria-label="Close">×</button>${this.head(icon,title,sub)}${body}</div>`},
+  render(){if(this.current==='garden')this.renderGarden();else if(this.current==='market')this.renderMarket();else if(this.current==='workshop')this.renderWorkshop();else if(this.current==='inventory')this.renderInventory();else if(this.current==='help')this.renderHelp()},
+  renderGarden(){
+    GardenSystem.ensurePlotCount();const season=SEASONS[utils.seasonIndex(state.day)];
+    let seeds='';for(const id of CROP_IDS){const q=InventorySystem.seedCount(id);if(q>0)seeds+=`<button class="seedChoice ${this.gardenSeed===id?'active':''}" data-seed="${id}">${this.icon(id)}<span>${CROPS[id].name} ×${q}</span></button>`}
+    if(!seeds)seeds='<span class="meta">Your seed pouch is empty. Visit the market when the tent is open.</span>';
+    let plots='';state.garden.forEach((plot,i)=>{const crop=plot?CROPS[plot.cropId]:null;const prog=plot?GardenSystem.plotProgress(plot):0;const ready=prog>=1;const css=crop?` style="--crop:${crop.color}"`:'';plots+=`<button class="plotBtn ${ready?'ready':''}" data-plot="${i}"${css}><div class="plotTop"><b>Plot ${i+1}</b><span>${GardenSystem.stateOf(plot)}</span></div><div class="plotArt">${crop?`<div class="sprout" aria-hidden="true"></div>`:'<div class="plotEmpty">✦</div>'}</div>${crop?`<div class="meta">${this.icon(crop.id)} ${crop.name} · ${Math.floor(prog*100)}%</div><div class="bar"><i style="width:${Math.floor(prog*100)}%"></i></div>`:'<div class="meta">Choose a seed above, then plant here.</div>'}</button>`});
+    const phaseText=GameClock.isDay()?'Sunlit hours':'Moonlit hours';
+    this.shell('✿','The Little Garden',`${GardenSystem.plotCount()} plots · ${season} ${utils.seasonDay(state.day)} · ${phaseText}`,`<div class="notice"><div><b>Plant something strange.</b><br>Growth uses the live game clock and current weather, so the garden keeps its place even when this window is open.</div></div><div class="sectionLabel">Seed pouch</div><div class="seedPicker">${seeds}</div><div class="sectionLabel">Garden beds</div><div class="grid garden">${plots}</div>`);
+  },
+  renderMarket(){
+    const open=MarketSystem.isOpen(),entry=MarketSystem.current(),left=MarketSystem.secondsToWindow();let status='Closed for now';if(open)status=`Open · ${Math.max(0,Math.ceil((entry.windowStartMs+60_000-GameClock.phaseMs())/1000))}s left`;else if(left!=null)status=`Opens in ${left}s`;
+    let cards='';for(const [id,stock] of Object.entries(entry.items)){if(stock<=0)continue;const c=CROPS[id];cards+=`<div class="card"><div class="row"><div class="row" style="justify-content:flex-start">${this.icon(id)}<h3>${c.name}</h3></div><span class="tag">${c.rarity}</span></div><div class="meta">Seed · ${c.seedPrice} credits · ${stock} in the basket</div><div style="margin-top:9px"><button class="btn small ${open&&state.credits>=c.seedPrice?'gold':''}" data-buy="${id}" ${open&&state.credits>=c.seedPrice?'':'disabled'}>${open?'Buy seed':'Market closed'}</button></div></div>`}
+    if(!cards)cards='<div class="meta">The stall’s shelves are empty today. New stock arrives with the next day.</div>';
+    let sells='';for(const [id,q] of Object.entries(state.inventory.crops)){if(q<=0)continue;const c=CROPS[id];sells+=`<div class="card"><div class="row"><div class="row" style="justify-content:flex-start">${this.icon(id)}<h3>${c.name}</h3></div><b>×${q}</b></div><div class="meta">Sell value · ${c.sellPrice} credits each</div><div style="margin-top:9px"><button class="btn small ${open?'gold':''}" data-sell="${id}" ${open?'':'disabled'}>Sell 1</button></div></div>`}
+    if(!sells)sells='<div class="meta">Nothing harvested to trade yet. Your first crop will start the little economy.</div>';
+    this.shell('◈','Moonlit Market',status,`<div class="notice"><div>The market picks a <b>stable one-minute daytime window</b> for each day. Its stock is generated once and does not reroll while you browse.</div></div><div class="sectionLabel">Seeds on the stall</div><div class="grid market">${cards}</div><div class="sectionLabel">Sell harvested crops</div><div class="grid market">${sells}</div>`);
+  },
+  renderWorkshop(){
+    const gh=state.upgrades.greenhouse,ex=state.upgrades.expandedGarden;
+    const ghButton=gh?'Built · permanent':'Build greenhouse';const exButton=ex?'Purchased · permanent':'Expand garden';
+    this.shell('⌂','Little Workshop','A place for patient upgrades and useful strange machinery',`<div class="notice"><div>Upgrades change the real garden: greenhouse protection affects growth, and expansion adds usable plots. Everything saves immediately.</div></div><div class="sectionLabel">Homestead improvements</div><div class="grid upgrades"><div class="card upgradeCard"><div class="upgradeIcon">✧</div><h3>Glassmoon Greenhouse</h3><div class="meta">${CONFIG.greenhouseCost} credits · softens off-season and harsh-weather penalties</div><p class="helpText">A transparent little dome wraps the garden, giving crops a dependable growing pocket and a gentle growth bonus.</p><button class="btn ${gh?'muted':'gold'}" data-upgrade="greenhouse" ${gh?'disabled':''}>${ghButton}</button></div><div class="card upgradeCard"><div class="upgradeIcon">✦</div><h3>Expanded Garden</h3><div class="meta">${CONFIG.expansionCost} credits · ${CONFIG.basePlots} → ${CONFIG.expandedPlots} plots</div><p class="helpText">A second ring of beds opens up around the original plots, making the garden visually and mechanically larger.</p><button class="btn ${ex?'muted':'gold'}" data-upgrade="expansion" ${ex?'disabled':''}>${exButton}</button></div></div>`);
+  },
+  renderInventory(){
+    let seeds='';for(const id of CROP_IDS){const q=InventorySystem.seedCount(id);if(q>0)seeds+=`<div class="card"><div class="row"><div class="row" style="justify-content:flex-start">${this.icon(id)}<h3>${CROPS[id].name}</h3></div><b>×${q}</b></div><div class="meta">${CROPS[id].seedPrice} credits at market</div></div>`}if(!seeds)seeds='<div class="meta">No seeds carried.</div>';
+    let crops='';for(const id of Object.keys(state.inventory.crops)){const q=InventorySystem.cropCount(id);if(q<=0)continue;crops+=`<div class="card"><div class="row"><div class="row" style="justify-content:flex-start">${this.icon(id)}<h3>${CROPS[id].name}</h3></div><b>×${q}</b></div><div class="meta">Market value · ${CROPS[id].sellPrice} credits</div></div>`}if(!crops)crops='<div class="meta">No harvested crops yet.</div>';
+    this.shell('✧','Inventory','Everything tucked into your farmer’s little pouch',`<div class="card"><div class="row"><div><div class="meta">CURRENT CREDITS</div><div class="qty">${state.credits}</div></div><div class="upgradeIcon" style="margin:0;width:42px;height:42px">✦</div></div></div><div class="sectionLabel">Seeds</div><div class="grid inv">${seeds}</div><div class="sectionLabel">Harvested crops</div><div class="grid inv">${crops}</div>`);
+  },
+  renderHelp(){this.shell('?','A Tiny Homestead Guide','Small cues for the first farming loop',`<div class="helpText"><p><b>Garden</b> — choose a seed, then click an empty bed. Click a ripe bed to harvest.</p><p><b>Market</b> — the tent opens for one stable minute during each daytime period. Buy seeds, then sell harvested crops.</p><p><b>Workshop</b> — the greenhouse and expanded garden are permanent milestones.</p><p><b>Time</b> — daytime lasts 1.5 real minutes; nighttime lasts 1 real minute. Twelve in-game days make a season.</p><p><b>Shortcuts</b> — press <span class="kbd">I</span> for Inventory and <span class="kbd">Esc</span> to close any panel.</p></div>`)}
+};
+
+/* =========================
+   EVENTS / INPUT
+========================= */
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),1800);}
+function saveNow(){SaveSystem.save(state);}
+function interaction(type){
+  if(type==='garden')UI.open('garden');
+  else if(type==='market')UI.open('market');
+  else if(type==='workshop')UI.open('workshop');
+  else if(type==='inventory')UI.open('inventory');
+  else if(type==='cabin') toast('The cabin is cosy, but there is nowhere to enter just yet.');
+}
+
+modalRoot.addEventListener('click',(e)=>{
+  if(e.target===modalRoot){UI.close();return;}
+  const t=e.target.closest('button'); if(!t)return;
+  if(t.dataset.action==='close'){UI.close();return;}
+  if(t.dataset.seed){UI.gardenSeed=t.dataset.seed;GardenSystem.selectedSeed=t.dataset.seed;UI.render();return;}
+  if(t.dataset.plot){const idx=utils.safeInt(t.dataset.plot,-1);if(idx<0)return;const plot=state.garden[idx];let result;if(plot && GardenSystem.plotProgress(plot)>=1)result=GardenSystem.harvest(idx);else if(!plot)result=GardenSystem.plant(idx);else result={ok:false,msg:'This crop is still growing.'};toast(result.msg);if(result.ok)saveNow();UI.render();return;}
+  if(t.dataset.buy){const r=EconomySystem.buySeed(t.dataset.buy);toast(r.msg);if(r.ok)saveNow();UI.render();return;}
+  if(t.dataset.sell){const r=EconomySystem.sellCrop(t.dataset.sell);toast(r.msg);if(r.ok)saveNow();UI.render();return;}
+  if(t.dataset.upgrade==='greenhouse'){const r=WorkshopSystem.buyGreenhouse();toast(r.msg);if(r.ok){saveNow();WorldRenderer.resize();}UI.render();return;}
+  if(t.dataset.upgrade==='expansion'){const r=WorkshopSystem.buyExpansion();toast(r.msg);if(r.ok){saveNow();WorldRenderer.resize();}UI.render();return;}
+});
+
+document.getElementById('inventoryBtn').addEventListener('click',()=>interaction('inventory'));
+document.querySelectorAll('[data-open]').forEach(btn=>btn.addEventListener('click',()=>interaction(btn.dataset.open)));
+window.addEventListener('keydown',(e)=>{if(e.key==='Escape'){UI.close();} else if(e.key.toLowerCase()==='i'){interaction('inventory');} else if(e.key==='?'){UI.open('help');}});
+
+canvas.addEventListener('mousemove',(e)=>{
+  const rect=canvas.getBoundingClientRect(); const mx=e.clientX-rect.left,my=e.clientY-rect.top; const z=WorldRenderer.hitZones(); let hover=null;
+  for(const [k,b] of Object.entries(z))if(mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h)hover=k;
+  WorldRenderer.hover=hover; canvas.style.cursor=hover?'pointer':'default';
+  const hint=document.getElementById('hint'); if(hover){const labels={workshop:'Workshop • improve your homestead',cabin:'Cabin • cosy, but decorative for now',garden:'Garden • plant and harvest crops',market:MarketSystem.isOpen()?'Market • OPEN':'Market • closed right now'};hint.textContent=labels[hover];hint.classList.add('show');} else hint.classList.remove('show');
+});
+canvas.addEventListener('mouseleave',()=>{WorldRenderer.hover=null;document.getElementById('hint').classList.remove('show');});
+canvas.addEventListener('click',(e)=>{
+  const rect=canvas.getBoundingClientRect(); const mx=e.clientX-rect.left,my=e.clientY-rect.top;const z=WorldRenderer.hitZones();
+  for(const [k,b] of Object.entries(z)) if(mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){ interaction(k); return; }
+});
+
+window.addEventListener('resize',()=>WorldRenderer.resize());
+window.addEventListener('beforeunload',saveNow);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});
+setInterval(saveNow,CONFIG.autosaveMs);
+
+/* =========================
+   HUD + RENDER LOOP
+========================= */
+function updateHud(){
+  const season=SEASONS[utils.seasonIndex(state.day)];const sd=utils.seasonDay(state.day);const weather=WeatherSystem.current();
+  document.getElementById('credits').textContent=state.credits;
+  document.getElementById('dayInfo').textContent=`${season.toUpperCase()} ${sd}`;
+  document.getElementById('timeInfo').textContent=utils.formatTime(GameClock.minutesOfDay());
+  document.getElementById('weatherInfo').textContent=weather.name;
+  document.getElementById('weatherInfo').style.color=weather.helpful?'#a8dfb1':(weather.id==='clear'?'#ffe8a2':'#e3a5a5');
+}
+let lastUiRefresh=0;
+function loop(t){
+  GameClock.update();
+  state.day=GameClock.dayFromElapsed(state.totalElapsedMs);
+  GardenSystem.ensurePlotCount();
+  WorldRenderer.draw(t); updateHud();
+  if(UI.current && t-lastUiRefresh>450){UI.render();lastUiRefresh=t;}
+  requestAnimationFrame(loop);
+}
+
+WorldRenderer.resize();
+WeatherSystem.ensureCurrent(); MarketSystem.ensureDay(state.day); updateHud();
+if(!loaded.hadSave)toast('Welcome home, farmer. Start with your 3 Starroot seeds.');
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

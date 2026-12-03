@@ -1,0 +1,2714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Alien Farmer Lounge — a playful intergalactic home for games, plants and good times."
+    >
+
+    <title>Alien Farmer Lounge</title>
+
+    <style>
+        /* =========================================================
+           DESIGN TOKENS
+           ========================================================= */
+
+        :root {
+            --space-950: #07111f;
+            --space-900: #0a1728;
+            --space-850: #0e1d31;
+            --space-800: #11243a;
+            --space-700: #17314a;
+
+            --panel: rgba(18, 43, 61, 0.86);
+            --panel-light: rgba(30, 62, 78, 0.76);
+
+            --green: #75e08c;
+            --green-dark: #35ad68;
+            --lime: #b7ed68;
+            --cyan: #61e5e0;
+            --cyan-dark: #2bb7c1;
+
+            --yellow: #ffd96a;
+            --coral: #ff927d;
+            --purple: #a88cff;
+
+            --text: #f4fbf7;
+            --text-soft: #b8ccd0;
+            --text-muted: #78939d;
+
+            --white-soft: rgba(255,255,255,0.08);
+            --border: rgba(145, 229, 211, 0.18);
+
+            --radius-xl: 32px;
+            --radius-lg: 25px;
+            --radius-md: 18px;
+            --radius-sm: 12px;
+
+            --shadow-card:
+                0 18px 35px rgba(0, 0, 0, 0.25),
+                0 4px 10px rgba(0, 0, 0, 0.14);
+
+            --shadow-hover:
+                0 26px 50px rgba(0, 0, 0, 0.32),
+                0 0 30px rgba(97, 229, 224, 0.12);
+
+            --content-width: 1240px;
+        }
+
+
+        /* =========================================================
+           GLOBAL / RESET
+           ========================================================= */
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+
+            color: var(--text);
+            background:
+                radial-gradient(
+                    circle at 50% -15%,
+                    rgba(70, 215, 190, 0.18),
+                    transparent 34%
+                ),
+                linear-gradient(
+                    180deg,
+                    #081525 0%,
+                    #091827 48%,
+                    #07111f 100%
+                );
+
+            font-family:
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
+
+            line-height: 1.5;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        img,
+        svg {
+            display: block;
+            max-width: 100%;
+        }
+
+        button,
+        a {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+
+        /* =========================================================
+           BACKGROUND / SPACESHIP ENVIRONMENT
+           ========================================================= */
+
+        .space-background {
+            position: fixed;
+            inset: 0;
+            z-index: -10;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .stars {
+            position: absolute;
+            inset: 0;
+            opacity: 0.7;
+
+            background-image:
+                radial-gradient(circle, rgba(255,255,255,.75) 0 1px, transparent 1.5px),
+                radial-gradient(circle, rgba(255,255,255,.45) 0 1px, transparent 1.5px),
+                radial-gradient(circle, rgba(97,229,224,.6) 0 1px, transparent 1.5px);
+
+            background-size:
+                130px 150px,
+                210px 190px,
+                270px 240px;
+
+            background-position:
+                10px 20px,
+                70px 100px,
+                160px 30px;
+
+            animation: starDrift 28s linear infinite;
+        }
+
+        .space-glow {
+            position: absolute;
+            width: 55vw;
+            height: 55vw;
+            max-width: 850px;
+            max-height: 850px;
+            border-radius: 50%;
+
+            left: 50%;
+            top: -25%;
+            transform: translateX(-50%);
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(79, 213, 188, 0.14),
+                    rgba(79, 213, 188, 0.035) 45%,
+                    transparent 70%
+                );
+        }
+
+        .ship-wall {
+            position: absolute;
+            left: -7vw;
+            right: -7vw;
+            top: 22vh;
+            height: 75vh;
+
+            border: 1px solid rgba(120, 210, 200, 0.08);
+            border-radius: 50% 50% 0 0 / 12% 12% 0 0;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(255,255,255,0.025),
+                    transparent 14%,
+                    transparent 86%,
+                    rgba(255,255,255,0.025)
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    transparent 0 155px,
+                    rgba(100, 200, 200, 0.035) 156px 158px
+                ),
+                linear-gradient(
+                    180deg,
+                    rgba(18, 49, 68, 0.42),
+                    rgba(8, 19, 32, 0.2)
+                );
+
+            box-shadow:
+                inset 0 20px 50px rgba(115, 224, 202, 0.035);
+        }
+
+        .ship-panel {
+            position: absolute;
+            width: 210px;
+            height: 70px;
+
+            border: 1px solid rgba(117, 224, 203, 0.09);
+            border-radius: 18px;
+
+            background: rgba(255,255,255,0.015);
+
+            transform: rotate(-8deg);
+        }
+
+        .ship-panel.one {
+            left: 2%;
+            top: 30%;
+        }
+
+        .ship-panel.two {
+            right: 1%;
+            top: 45%;
+            transform: rotate(8deg);
+        }
+
+        .ship-panel.three {
+            left: 6%;
+            bottom: 11%;
+            transform: rotate(6deg);
+        }
+
+        .status-lights {
+            position: absolute;
+            display: flex;
+            gap: 7px;
+        }
+
+        .status-lights span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 10px rgba(97,229,224,.7);
+            animation: lightPulse 2.5s ease-in-out infinite;
+        }
+
+        .status-lights span:nth-child(2) {
+            background: var(--green);
+            animation-delay: .6s;
+        }
+
+        .status-lights span:nth-child(3) {
+            background: var(--yellow);
+            animation-delay: 1.1s;
+        }
+
+        .status-lights.left {
+            left: 6%;
+            top: 28%;
+        }
+
+        .status-lights.right {
+            right: 6%;
+            top: 43%;
+        }
+
+
+        /* =========================================================
+           LAYOUT
+           ========================================================= */
+
+        .site-shell {
+            width: min(100% - 32px, var(--content-width));
+            margin-inline: auto;
+        }
+
+
+        /* =========================================================
+           HEADER / HERO
+           ========================================================= */
+
+        header {
+            position: relative;
+            padding: 34px 0 52px;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 46px;
+        }
+
+        .mini-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+
+            color: var(--text-soft);
+            font-size: .78rem;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        .mini-brand-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 16px rgba(117,224,140,.75);
+        }
+
+        .ship-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+
+            padding: 9px 14px;
+
+            border: 1px solid var(--border);
+            border-radius: 999px;
+
+            color: var(--text-soft);
+            background: rgba(255,255,255,.035);
+
+            font-size: .78rem;
+            font-weight: 700;
+        }
+
+        .ship-status::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 9px rgba(117,224,140,.8);
+        }
+
+        .hero {
+            position: relative;
+            isolation: isolate;
+            min-height: 420px;
+
+            display: grid;
+            place-items: center;
+            text-align: center;
+
+            padding: 48px 24px 30px;
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+
+            width: min(780px, 90%);
+            height: 300px;
+
+            left: 50%;
+            top: 45px;
+            transform: translateX(-50%);
+
+            border-radius: 50%;
+
+            background:
+                radial-gradient(
+                    ellipse,
+                    rgba(97,229,224,.11),
+                    rgba(117,224,140,.04) 48%,
+                    transparent 72%
+                );
+        }
+
+        .hero-copy {
+            max-width: 800px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+
+            margin-bottom: 18px;
+            padding: 8px 13px;
+
+            border: 1px solid rgba(117,224,140,.25);
+            border-radius: 999px;
+
+            color: var(--lime);
+            background: rgba(117,224,140,.07);
+
+            font-size: .76rem;
+            font-weight: 850;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .hero h1 {
+            margin: 0;
+
+            color: var(--text);
+            font-size: clamp(3rem, 8vw, 6.4rem);
+            line-height: .92;
+            letter-spacing: -.065em;
+            font-weight: 950;
+
+            text-shadow:
+                0 4px 0 rgba(0,0,0,.12),
+                0 0 35px rgba(97,229,224,.08);
+        }
+
+        .hero h1 .accent {
+            display: block;
+            color: var(--green);
+
+            text-shadow:
+                0 0 30px rgba(117,224,140,.14);
+        }
+
+        .hero-description {
+            max-width: 650px;
+            margin: 25px auto 0;
+
+            color: var(--text-soft);
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            line-height: 1.7;
+        }
+
+        .hero-actions {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 27px;
+        }
+
+        .hero-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+
+            padding: 12px 18px;
+
+            border-radius: 14px;
+
+            color: var(--space-950);
+            background: var(--green);
+
+            box-shadow:
+                0 5px 0 #329b5b,
+                0 10px 25px rgba(53,173,104,.18);
+
+            font-size: .88rem;
+            font-weight: 850;
+            text-decoration: none;
+
+            transition:
+                transform .2s ease,
+                box-shadow .2s ease;
+        }
+
+        .hero-button:hover {
+            transform: translateY(-2px);
+            box-shadow:
+                0 7px 0 #329b5b,
+                0 15px 30px rgba(53,173,104,.25);
+        }
+
+        .hero-button:active {
+            transform: translateY(3px);
+            box-shadow:
+                0 2px 0 #329b5b,
+                0 7px 18px rgba(53,173,104,.16);
+        }
+
+        .hero-button.secondary {
+            color: var(--text);
+            background: rgba(255,255,255,.06);
+            border: 1px solid var(--border);
+            box-shadow: none;
+        }
+
+        .hero-button.secondary:hover {
+            background: rgba(255,255,255,.1);
+            box-shadow: none;
+        }
+
+
+        /* =========================================================
+           DECORATIVE PLANTS
+           ========================================================= */
+
+        .hero-plant {
+            position: absolute;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .hero-plant.left {
+            width: 160px;
+            left: -10px;
+            bottom: 25px;
+            transform: rotate(-7deg);
+            animation: plantFloat 5s ease-in-out infinite;
+        }
+
+        .hero-plant.right {
+            width: 180px;
+            right: -12px;
+            bottom: 18px;
+            transform: scaleX(-1) rotate(-5deg);
+            animation: plantFloat 5.5s ease-in-out infinite reverse;
+        }
+
+        .leaf {
+            transform-origin: bottom center;
+        }
+
+
+        /* =========================================================
+           MAIN / GAME LOUNGE
+           ========================================================= */
+
+        main {
+            padding-bottom: 74px;
+        }
+
+        .lounge-section {
+            position: relative;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 20px;
+
+            margin-bottom: 25px;
+        }
+
+        .section-heading-copy {
+            max-width: 650px;
+        }
+
+        .section-kicker {
+            margin: 0 0 5px;
+
+            color: var(--cyan);
+            font-size: .75rem;
+            font-weight: 900;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+
+            color: var(--text);
+            font-size: clamp(1.9rem, 4vw, 2.8rem);
+            line-height: 1.05;
+            letter-spacing: -.045em;
+        }
+
+        .section-heading p {
+            margin: 9px 0 0;
+            color: var(--text-muted);
+            font-size: .96rem;
+        }
+
+        .deck-label {
+            flex-shrink: 0;
+
+            padding: 9px 13px;
+
+            border: 1px solid var(--border);
+            border-radius: 999px;
+
+            color: var(--text-soft);
+            background: rgba(255,255,255,.035);
+
+            font-size: .75rem;
+            font-weight: 800;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+            gap: 21px;
+        }
+
+
+        /* =========================================================
+           GAME CARDS
+           ========================================================= */
+
+        .game-card {
+            position: relative;
+            min-width: 0;
+
+            display: flex;
+            flex-direction: column;
+
+            overflow: hidden;
+
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+
+            color: var(--text);
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(31,65,80,.9),
+                    rgba(13,31,46,.94)
+                );
+
+            box-shadow: var(--shadow-card);
+
+            text-decoration: none;
+
+            transform: translateY(0);
+
+            transition:
+                transform .24s ease,
+                box-shadow .24s ease,
+                border-color .24s ease;
+        }
+
+        .game-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+
+            background:
+                linear-gradient(
+                    120deg,
+                    rgba(255,255,255,.06),
+                    transparent 22%,
+                    transparent 75%,
+                    rgba(255,255,255,.025)
+                );
+
+            opacity: .7;
+        }
+
+        .game-card:hover {
+            transform: translateY(-7px);
+            border-color: rgba(97,229,224,.38);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .game-card:active {
+            transform: translateY(-2px);
+        }
+
+        .game-card:focus-visible {
+            outline: 4px solid rgba(255,217,106,.8);
+            outline-offset: 4px;
+        }
+
+        .card-art {
+            position: relative;
+            aspect-ratio: 1 / .82;
+            overflow: hidden;
+
+            background: #102b3d;
+        }
+
+        .card-art::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+
+            height: 45%;
+
+            background:
+                linear-gradient(
+                    to top,
+                    rgba(7,17,31,.42),
+                    transparent
+                );
+
+            pointer-events: none;
+        }
+
+        .card-art svg {
+            width: 100%;
+            height: 100%;
+            transition: transform .4s cubic-bezier(.2,.75,.2,1);
+        }
+
+        .game-card:hover .card-art svg {
+            transform: scale(1.045);
+        }
+
+        .card-body {
+            position: relative;
+            z-index: 2;
+
+            flex: 1;
+
+            display: flex;
+            flex-direction: column;
+
+            padding: 18px 18px 19px;
+        }
+
+        .card-topline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+
+            margin-bottom: 8px;
+        }
+
+        .game-category {
+            color: var(--cyan);
+            font-size: .68rem;
+            font-weight: 900;
+            letter-spacing: .11em;
+            text-transform: uppercase;
+        }
+
+        .play-mark {
+            display: grid;
+            place-items: center;
+
+            width: 27px;
+            height: 27px;
+
+            border-radius: 50%;
+
+            color: var(--space-950);
+            background: var(--yellow);
+
+            font-size: .75rem;
+            font-weight: 950;
+
+            transition: transform .2s ease;
+        }
+
+        .game-card:hover .play-mark {
+            transform: translateX(2px);
+        }
+
+        .card-body h3 {
+            margin: 0;
+
+            font-size: 1.28rem;
+            line-height: 1.15;
+            letter-spacing: -.025em;
+        }
+
+        .card-body p {
+            margin: 8px 0 0;
+
+            color: var(--text-soft);
+            font-size: .86rem;
+            line-height: 1.55;
+        }
+
+
+        /* =========================================================
+           CARD ART — SHARED SVG DETAILS
+           ========================================================= */
+
+        .svg-outline {
+            stroke: rgba(255,255,255,.18);
+            stroke-width: 2;
+        }
+
+        .svg-glow {
+            filter: drop-shadow(0 0 8px rgba(97,229,224,.4));
+        }
+
+
+        /* =========================================================
+           LOUNGE DECORATION
+           ========================================================= */
+
+        .lounge-decoration {
+            position: absolute;
+            pointer-events: none;
+            opacity: .8;
+        }
+
+        .lounge-decoration.leaf-left {
+            width: 100px;
+            left: -65px;
+            top: 250px;
+            transform: rotate(-18deg);
+        }
+
+        .lounge-decoration.leaf-right {
+            width: 110px;
+            right: -65px;
+            top: 690px;
+            transform: scaleX(-1) rotate(-8deg);
+        }
+
+
+        /* =========================================================
+           FOOTER
+           ========================================================= */
+
+        footer {
+            position: relative;
+            padding: 0 0 35px;
+        }
+
+        .footer-panel {
+            position: relative;
+            overflow: hidden;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 30px;
+
+            padding: 27px 30px;
+
+            border: 1px solid rgba(117,224,140,.17);
+            border-radius: var(--radius-xl);
+
+            background:
+                linear-gradient(
+                    135deg,
+                    rgba(31,70,67,.7),
+                    rgba(12,33,47,.86)
+                );
+
+            box-shadow:
+                0 20px 40px rgba(0,0,0,.18);
+        }
+
+        .footer-panel::before {
+            content: "";
+            position: absolute;
+
+            width: 230px;
+            height: 230px;
+
+            right: -80px;
+            bottom: -130px;
+
+            border-radius: 50%;
+
+            background: rgba(117,224,140,.08);
+        }
+
+        .footer-copy {
+            position: relative;
+            z-index: 1;
+        }
+
+        .footer-copy strong {
+            display: block;
+
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .footer-copy span {
+            display: block;
+            margin-top: 3px;
+
+            color: var(--text-muted);
+            font-size: .78rem;
+        }
+
+        .footer-link {
+            position: relative;
+            z-index: 1;
+
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+
+            padding: 11px 15px;
+
+            border: 1px solid rgba(117,224,140,.22);
+            border-radius: 13px;
+
+            color: var(--lime);
+            background: rgba(117,224,140,.06);
+
+            font-size: .84rem;
+            font-weight: 850;
+            text-decoration: none;
+
+            transition:
+                background .2s ease,
+                transform .2s ease;
+        }
+
+        .footer-link:hover {
+            background: rgba(117,224,140,.12);
+            transform: translateY(-2px);
+        }
+
+        .footer-link:focus-visible {
+            outline: 3px solid var(--yellow);
+            outline-offset: 3px;
+        }
+
+
+        /* =========================================================
+           RESPONSIVE DESIGN
+           ========================================================= */
+
+        @media (max-width: 900px) {
+            .hero-plant.left {
+                left: -35px;
+                opacity: .75;
+            }
+
+            .hero-plant.right {
+                right: -40px;
+                opacity: .75;
+            }
+
+            .game-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .section-heading {
+                align-items: start;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .site-shell {
+                width: min(100% - 22px, var(--content-width));
+            }
+
+            header {
+                padding-top: 22px;
+                padding-bottom: 35px;
+            }
+
+            .top-bar {
+                margin-bottom: 28px;
+            }
+
+            .mini-brand {
+                font-size: .68rem;
+            }
+
+            .ship-status {
+                padding: 7px 10px;
+                font-size: .68rem;
+            }
+
+            .hero {
+                min-height: 390px;
+                padding: 30px 8px 15px;
+            }
+
+            .hero h1 {
+                font-size: clamp(2.9rem, 15vw, 4.4rem);
+            }
+
+            .hero-description {
+                font-size: .94rem;
+                line-height: 1.6;
+            }
+
+            .hero-plant.left {
+                width: 110px;
+                left: -25px;
+                bottom: 3px;
+            }
+
+            .hero-plant.right {
+                width: 120px;
+                right: -27px;
+                bottom: 0;
+            }
+
+            .section-heading {
+                display: block;
+                margin-bottom: 19px;
+            }
+
+            .deck-label {
+                display: inline-block;
+                margin-top: 15px;
+            }
+
+            .game-grid {
+                grid-template-columns: 1fr;
+                gap: 17px;
+            }
+
+            .card-art {
+                aspect-ratio: 1 / .7;
+            }
+
+            .footer-panel {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 23px;
+                border-radius: 25px;
+            }
+
+            .footer-link {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .ship-wall {
+                top: 25vh;
+            }
+
+            .lounge-decoration {
+                display: none;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .ship-status {
+                display: none;
+            }
+
+            .hero-actions {
+                flex-direction: column;
+            }
+
+            .hero-button {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+
+        /* =========================================================
+           REDUCED MOTION
+           ========================================================= */
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+            }
+        }
+
+
+        /* =========================================================
+           ANIMATIONS
+           ========================================================= */
+
+        @keyframes starDrift {
+            from {
+                transform: translateY(0);
+            }
+
+            to {
+                transform: translateY(90px);
+            }
+        }
+
+        @keyframes lightPulse {
+            0%, 100% {
+                opacity: .55;
+                transform: scale(.85);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.15);
+            }
+        }
+
+        @keyframes plantFloat {
+            0%, 100% {
+                margin-top: 0;
+            }
+
+            50% {
+                margin-top: -8px;
+            }
+        }
+    </style>
+</head>
+
+
+<body>
+    
+    <!-- =========================================================
+         BACKGROUND / SPACESHIP ENVIRONMENT
+         ========================================================= -->
+
+    <div class="space-background" aria-hidden="true">
+        <div class="stars"></div>
+        <div class="space-glow"></div>
+        <div class="ship-wall"></div>
+
+        <div class="ship-panel one"></div>
+        <div class="ship-panel two"></div>
+        <div class="ship-panel three"></div>
+
+        <div class="status-lights left">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <div class="status-lights right">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </div>
+
+
+    <!-- =========================================================
+         HEADER / HERO
+         ========================================================= -->
+
+    <header>
+        <div class="site-shell">
+
+            <div class="top-bar">
+                <div class="mini-brand">
+                    <span class="mini-brand-dot"></span>
+                    Alien Farmer Network
+                </div>
+
+                <div class="ship-status">
+                    Greenhouse systems happy
+                </div>
+            </div>
+
+
+            <div class="hero">
+
+                <!-- Left decorative plant -->
+                <svg
+                    class="hero-plant left"
+                    viewBox="0 0 180 180"
+                    aria-hidden="true"
+                >
+                    <path
+                        d="M89 167 C91 130 91 93 89 53"
+                        fill="none"
+                        stroke="#55c879"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                    />
+
+                    <path
+                        class="leaf"
+                        d="M89 119 C53 120 30 101 33 78 C61 78 82 91 89 119Z"
+                        fill="#75e08c"
+                    />
+
+                    <path
+                        class="leaf"
+                        d="M90 94 C119 92 140 76 137 54 C112 56 96 70 90 94Z"
+                        fill="#b7ed68"
+                    />
+
+                    <path
+                        class="leaf"
+                        d="M90 72 C63 67 51 49 57 32 C78 36 89 50 90 72Z"
+                        fill="#61e5e0"
+                    />
+
+                    <circle
+                        cx="90"
+                        cy="34"
+                        r="14"
+                        fill="#a88cff"
+                    />
+
+                    <circle
+                        cx="84"
+                        cy="30"
+                        r="3"
+                        fill="#f4fbf7"
+                    />
+
+                    <circle
+                        cx="96"
+                        cy="30"
+                        r="3"
+                        fill="#f4fbf7"
+                    />
+                </svg>
+
+
+                <!-- Right decorative plant -->
+                <svg
+                    class="hero-plant right"
+                    viewBox="0 0 180 180"
+                    aria-hidden="true"
+                >
+                    <path
+                        d="M89 167 C91 130 91 93 89 53"
+                        fill="none"
+                        stroke="#55c879"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                    />
+
+                    <path
+                        class="leaf"
+                        d="M89 119 C53 120 30 101 33 78 C61 78 82 91 89 119Z"
+                        fill="#75e08c"
+                    />
+
+                    <path
+                        class="leaf"
+                        d="M90 94 C119 92 140 76 137 54 C112 56 96 70 90 94Z"
+                        fill="#b7ed68"
+                    />
+
+                    <path
+                        class="leaf"
+                        d="M90 72 C63 67 51 49 57 32 C78 36 89 50 90 72Z"
+                        fill="#61e5e0"
+                    />
+
+                    <circle
+                        cx="90"
+                        cy="34"
+                        r="14"
+                        fill="#a88cff"
+                    />
+
+                    <circle
+                        cx="84"
+                        cy="30"
+                        r="3"
+                        fill="#f4fbf7"
+                    />
+
+                    <circle
+                        cx="96"
+                        cy="30"
+                        r="3"
+                        fill="#f4fbf7"
+                    />
+                </svg>
+
+
+                <div class="hero-copy">
+
+                    <div class="eyebrow">
+                        <svg
+                            class="eyebrow-icon"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <circle
+                                cx="12"
+                                cy="12"
+                                r="9"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            />
+                            <circle
+                                cx="9"
+                                cy="10"
+                                r="1.5"
+                                fill="currentColor"
+                            />
+                            <circle
+                                cx="15"
+                                cy="10"
+                                r="1.5"
+                                fill="currentColor"
+                            />
+                            <path
+                                d="M8 15 Q12 18 16 15"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                            />
+                        </svg>
+
+                        Welcome aboard
+                    </div>
+
+                    <h1>
+                        Alien Farmer
+                        <span class="accent">Lounge</span>
+                    </h1>
+
+                    <p class="hero-description">
+                        Your cheerful corner of the galaxy for games,
+                        strange plants, cosmic adventures and a little
+                        well-earned lounging between harvests.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a class="hero-button" href="#games">
+                            Explore the lounge
+                            <span aria-hidden="true">→</span>
+                        </a>
+
+                        <a class="hero-button secondary" href="#games">
+                            Pick a game
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <!-- =========================================================
+         MAIN CONTENT
+         ========================================================= -->
+
+    <main id="games">
+        <div class="site-shell">
+
+            <section
+                class="lounge-section"
+                aria-labelledby="lounge-title"
+            >
+
+                <!-- Decorative plant -->
+                <svg
+                    class="lounge-decoration leaf-left"
+                    viewBox="0 0 120 160"
+                    aria-hidden="true"
+                >
+                    <path
+                        d="M60 155 C59 113 59 69 61 20"
+                        stroke="#45bd6c"
+                        stroke-width="7"
+                        fill="none"
+                        stroke-linecap="round"
+                    />
+                    <path
+                        d="M60 110 C27 109 12 91 14 70 C39 70 55 82 60 110Z"
+                        fill="#75e08c"
+                    />
+                    <path
+                        d="M60 78 C91 77 106 59 103 38 C78 41 64 54 60 78Z"
+                        fill="#61e5e0"
+                    />
+                    <path
+                        d="M61 51 C41 48 31 34 35 17 C51 20 59 32 61 51Z"
+                        fill="#b7ed68"
+                    />
+                </svg>
+
+
+                <svg
+                    class="lounge-decoration leaf-right"
+                    viewBox="0 0 120 160"
+                    aria-hidden="true"
+                >
+                    <path
+                        d="M60 155 C59 113 59 69 61 20"
+                        stroke="#45bd6c"
+                        stroke-width="7"
+                        fill="none"
+                        stroke-linecap="round"
+                    />
+                    <path
+                        d="M60 110 C27 109 12 91 14 70 C39 70 55 82 60 110Z"
+                        fill="#75e08c"
+                    />
+                    <path
+                        d="M60 78 C91 77 106 59 103 38 C78 41 64 54 60 78Z"
+                        fill="#61e5e0"
+                    />
+                    <path
+                        d="M61 51 C41 48 31 34 35 17 C51 20 59 32 61 51Z"
+                        fill="#b7ed68"
+                    />
+                </svg>
+
+
+                <div class="section-heading">
+
+                    <div class="section-heading-copy">
+                        <p class="section-kicker">The game deck</p>
+
+                        <h2 id="lounge-title">
+                            What shall we play?
+                        </h2>
+
+                        <p>
+                            Grab a seat, water the nearest space plant,
+                            and choose your next cosmic distraction.
+                        </p>
+                    </div>
+
+                    <div class="deck-label">
+                        4 games docked (more arriving!)
+                    </div>
+
+                </div>
+
+
+                <div class="game-grid">
+
+
+    <!-- =================================================
+         CARD 1 — ALIEN CHECKERS
+         ================================================= -->
+
+    <a
+        class="game-card"
+        href="alien-checkers.html"
+        aria-label="Play Alien Checkers"
+    >
+        <div class="card-art">
+            <svg
+                viewBox="0 0 500 410"
+                role="img"
+                aria-labelledby="checkers-title"
+            >
+                <title id="checkers-title">
+                    Colourful alien checkers board
+                </title>
+
+                <defs>
+                    <linearGradient
+                        id="check-bg"
+                        x1="0"
+                        y1="0"
+                        x2="1"
+                        y2="1"
+                    >
+                        <stop offset="0" stop-color="#263b76"/>
+                        <stop offset="1" stop-color="#192349"/>
+                    </linearGradient>
+                </defs>
+
+                <rect
+                    width="500"
+                    height="410"
+                    fill="url(#check-bg)"
+                />
+
+                <circle
+                    cx="405"
+                    cy="80"
+                    r="50"
+                    fill="#a88cff"
+                    opacity=".16"
+                />
+
+                <circle
+                    cx="80"
+                    cy="75"
+                    r="32"
+                    fill="#61e5e0"
+                    opacity=".14"
+                />
+
+                <rect
+                    x="92"
+                    y="58"
+                    width="316"
+                    height="316"
+                    rx="28"
+                    fill="#101b34"
+                    class="svg-outline"
+                />
+
+                <g transform="translate(119 85)">
+                    <rect width="62" height="62" fill="#75e08c"/>
+                    <rect x="62" width="62" height="62" fill="#284663"/>
+                    <rect x="124" width="62" height="62" fill="#75e08c"/>
+                    <rect x="186" width="62" height="62" fill="#284663"/>
+                    <rect x="248" width="62" height="62" fill="#75e08c"/>
+
+                    <rect y="62" width="62" height="62" fill="#284663"/>
+                    <rect x="62" y="62" width="62" height="62" fill="#75e08c"/>
+                    <rect x="124" y="62" width="62" height="62" fill="#284663"/>
+                    <rect x="186" y="62" width="62" height="62" fill="#75e08c"/>
+                    <rect x="248" y="62" width="62" height="62" fill="#284663"/>
+
+                    <rect y="124" width="62" height="62" fill="#75e08c"/>
+                    <rect x="62" y="124" width="62" height="62" fill="#284663"/>
+                    <rect x="124" y="124" width="62" height="62" fill="#75e08c"/>
+                    <rect x="186" y="124" width="62" height="62" fill="#284663"/>
+                    <rect x="248" y="124" width="62" height="62" fill="#75e08c"/>
+
+                    <rect y="186" width="62" height="62" fill="#284663"/>
+                    <rect x="62" y="186" width="62" height="62" fill="#75e08c"/>
+                    <rect x="124" y="186" width="62" height="62" fill="#284663"/>
+                    <rect x="186" y="186" width="62" height="62" fill="#75e08c"/>
+                    <rect x="248" y="186" width="62" height="62" fill="#284663"/>
+
+                    <rect y="248" width="62" height="62" fill="#75e08c"/>
+                    <rect x="62" y="248" width="62" height="62" fill="#284663"/>
+                    <rect x="124" y="248" width="62" height="62" fill="#75e08c"/>
+                    <rect x="186" y="248" width="62" height="62" fill="#284663"/>
+                    <rect x="248" y="248" width="62" height="62" fill="#75e08c"/>
+                </g>
+
+                <g>
+                    <circle cx="150" cy="116" r="20" fill="#ff927d"/>
+                    <circle cx="274" cy="178" r="20" fill="#ff927d"/>
+                    <circle cx="336" cy="302" r="20" fill="#ff927d"/>
+
+                    <circle cx="212" cy="240" r="20" fill="#61e5e0"/>
+                    <circle cx="336" cy="116" r="20" fill="#61e5e0"/>
+                    <circle cx="150" cy="302" r="20" fill="#61e5e0"/>
+                </g>
+            </svg>
+        </div>
+
+        <div class="card-body">
+            <div class="card-topline">
+                <span class="game-category">Strategy</span>
+                <span class="play-mark" aria-hidden="true">→</span>
+            </div>
+
+            <h3>Alien Checkers</h3>
+
+            <p>
+                A classic board game with a cosmic
+                crop-circle twist.
+            </p>
+        </div>
+    </a>
+
+
+    <!-- =================================================
+         CARD 2 — COSMIC CROP
+         ================================================= -->
+
+    <a
+        class="game-card"
+        href="cosmic-crop.html"
+        aria-label="Play Cosmic Crop"
+    >
+        <div class="card-art">
+            <svg
+                viewBox="0 0 500 410"
+                role="img"
+                aria-labelledby="crop-title"
+            >
+                <title id="crop-title">
+                    Alien crop growing beneath a planet
+                </title>
+
+                <defs>
+                    <linearGradient
+                        id="crop-bg"
+                        x1="0"
+                        y1="0"
+                        x2="1"
+                        y2="1"
+                    >
+                        <stop offset="0" stop-color="#174b52"/>
+                        <stop offset="1" stop-color="#102c39"/>
+                    </linearGradient>
+                </defs>
+
+                <rect width="500" height="410" fill="url(#crop-bg)"/>
+
+                <circle
+                    cx="385"
+                    cy="82"
+                    r="57"
+                    fill="#a88cff"
+                />
+
+                <path
+                    d="M338 67 Q385 91 430 65"
+                    fill="none"
+                    stroke="#c4b8ff"
+                    stroke-width="9"
+                    opacity=".7"
+                />
+
+                <g fill="#fff" opacity=".65">
+                    <circle cx="73" cy="70" r="3"/>
+                    <circle cx="121" cy="114" r="2"/>
+                    <circle cx="439" cy="170" r="3"/>
+                    <circle cx="294" cy="50" r="2"/>
+                    <circle cx="57" cy="181" r="2"/>
+                </g>
+
+                <path
+                    d="M0 285 Q90 266 175 284 T350 281 T500 278 V410 H0Z"
+                    fill="#173d35"
+                />
+
+                <path
+                    d="M0 307 Q90 288 175 306 T350 303 T500 300"
+                    fill="none"
+                    stroke="#28634c"
+                    stroke-width="18"
+                    stroke-linecap="round"
+                />
+
+                <g class="svg-glow">
+                    <path
+                        d="M105 307 C103 258 108 220 119 184"
+                        fill="none"
+                        stroke="#75e08c"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                    />
+
+                    <ellipse
+                        cx="96"
+                        cy="237"
+                        rx="39"
+                        ry="18"
+                        fill="#b7ed68"
+                        transform="rotate(-24 96 237)"
+                    />
+
+                    <ellipse
+                        cx="135"
+                        cy="215"
+                        rx="42"
+                        ry="18"
+                        fill="#61e5e0"
+                        transform="rotate(22 135 215)"
+                    />
+
+                    <circle
+                        cx="120"
+                        cy="176"
+                        r="24"
+                        fill="#ff927d"
+                    />
+
+                    <circle
+                        cx="112"
+                        cy="170"
+                        r="4"
+                        fill="#fff"
+                    />
+
+                    <circle
+                        cx="128"
+                        cy="170"
+                        r="4"
+                        fill="#fff"
+                    />
+                </g>
+
+                <g>
+                    <path
+                        d="M260 308 C260 265 252 234 238 205"
+                        fill="none"
+                        stroke="#61e5e0"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                    />
+
+                    <ellipse
+                        cx="232"
+                        cy="247"
+                        rx="38"
+                        ry="16"
+                        fill="#75e08c"
+                        transform="rotate(-25 232 247)"
+                    />
+
+                    <ellipse
+                        cx="267"
+                        cy="225"
+                        rx="42"
+                        ry="16"
+                        fill="#b7ed68"
+                        transform="rotate(25 267 225)"
+                    />
+
+                    <circle
+                        cx="238"
+                        cy="199"
+                        r="21"
+                        fill="#ffd96a"
+                    />
+                </g>
+
+                <g>
+                    <path
+                        d="M385 310 C380 267 388 235 405 204"
+                        fill="none"
+                        stroke="#75e08c"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                    />
+
+                    <ellipse
+                        cx="380"
+                        cy="252"
+                        rx="42"
+                        ry="17"
+                        fill="#61e5e0"
+                        transform="rotate(-20 380 252)"
+                    />
+
+                    <ellipse
+                        cx="421"
+                        cy="231"
+                        rx="37"
+                        ry="16"
+                        fill="#b7ed68"
+                        transform="rotate(25 421 231)"
+                    />
+
+                    <circle
+                        cx="405"
+                        cy="198"
+                        r="23"
+                        fill="#ff927d"
+                    />
+                </g>
+            </svg>
+        </div>
+
+        <div class="card-body">
+            <div class="card-topline">
+                <span class="game-category">Farming</span>
+                <span class="play-mark" aria-hidden="true">→</span>
+            </div>
+
+            <h3>Cosmic Crop</h3>
+
+            <p>
+                Grow bizarre space vegetables and
+                keep the greenhouse thriving.
+            </p>
+        </div>
+    </a>
+
+
+    <!-- =================================================
+         CARD 3 — SPACE GARDEN
+         ================================================= -->
+
+    <a
+        class="game-card"
+        href="space-garden.html"
+        aria-label="Play Space Garden"
+    >
+        <div class="card-art">
+            <svg
+                viewBox="0 0 500 410"
+                role="img"
+                aria-labelledby="garden-title"
+            >
+                <title id="garden-title">
+                    Futuristic alien garden
+                </title>
+
+                <defs>
+                    <linearGradient
+                        id="garden-bg"
+                        x1="0"
+                        y1="0"
+                        x2="1"
+                        y2="1"
+                    >
+                        <stop offset="0" stop-color="#184b48"/>
+                        <stop offset="1" stop-color="#10253d"/>
+                    </linearGradient>
+                </defs>
+
+                <rect width="500" height="410" fill="url(#garden-bg)"/>
+
+                <circle
+                    cx="90"
+                    cy="80"
+                    r="52"
+                    fill="#ffd96a"
+                    opacity=".85"
+                />
+
+                <path
+                    d="M50 77 Q90 45 130 77"
+                    fill="none"
+                    stroke="#fff1ad"
+                    stroke-width="8"
+                    opacity=".55"
+                />
+
+                <path
+                    d="M90 300 L250 130 L410 300"
+                    fill="none"
+                    stroke="#61e5e0"
+                    stroke-width="10"
+                    opacity=".75"
+                />
+
+                <path
+                    d="M140 300 L250 180 L360 300"
+                    fill="none"
+                    stroke="#61e5e0"
+                    stroke-width="6"
+                    opacity=".55"
+                />
+
+                <path
+                    d="M250 130 V300"
+                    stroke="#61e5e0"
+                    stroke-width="7"
+                    opacity=".55"
+                />
+
+                <g>
+                    <path
+                        d="M170 303 C166 270 168 234 181 199"
+                        stroke="#75e08c"
+                        stroke-width="9"
+                        fill="none"
+                        stroke-linecap="round"
+                    />
+
+                    <ellipse
+                        cx="158"
+                        cy="249"
+                        rx="41"
+                        ry="17"
+                        fill="#b7ed68"
+                        transform="rotate(-25 158 249)"
+                    />
+
+                    <ellipse
+                        cx="192"
+                        cy="225"
+                        rx="43"
+                        ry="17"
+                        fill="#61e5e0"
+                        transform="rotate(25 192 225)"
+                    />
+
+                    <circle
+                        cx="181"
+                        cy="192"
+                        r="21"
+                        fill="#ff927d"
+                    />
+                </g>
+
+                <g>
+                    <path
+                        d="M327 303 C330 270 327 235 313 202"
+                        stroke="#75e08c"
+                        stroke-width="9"
+                        fill="none"
+                        stroke-linecap="round"
+                    />
+
+                    <ellipse
+                        cx="314"
+                        cy="249"
+                        rx="41"
+                        ry="17"
+                        fill="#61e5e0"
+                        transform="rotate(-25 314 249)"
+                    />
+
+                    <ellipse
+                        cx="344"
+                        cy="226"
+                        rx="40"
+                        ry="17"
+                        fill="#b7ed68"
+                        transform="rotate(25 344 226)"
+                    />
+
+                    <circle
+                        cx="313"
+                        cy="194"
+                        r="21"
+                        fill="#a88cff"
+                    />
+                </g>
+
+                <path
+                    d="M137 302 H203 L192 345 H148Z"
+                    fill="#2d5660"
+                />
+
+                <path
+                    d="M296 302 H363 L352 345 H307Z"
+                    fill="#2d5660"
+                />
+            </svg>
+        </div>
+
+        <div class="card-body">
+            <div class="card-topline">
+                <span class="game-category">Relax</span>
+                <span class="play-mark" aria-hidden="true">→</span>
+            </div>
+
+            <h3>Space Garden</h3>
+
+            <p>
+                Tend a tiny zero-gravity garden and
+                discover unusual alien blooms.
+            </p>
+        </div>
+    </a>
+
+
+    <!-- =================================================
+         CARD 4 — STARLIGHT VAN
+         ================================================= -->
+
+    <a
+        class="game-card"
+        href="starlight-van.html"
+        aria-label="Play Starlight Van"
+    >
+        <div class="card-art">
+            <svg
+                viewBox="0 0 500 410"
+                role="img"
+                aria-labelledby="starlight-van-title"
+            >
+                <title id="starlight-van-title">
+                    Cozy little food van beneath a starry sky
+                </title>
+
+                <defs>
+                    <linearGradient
+                        id="van-bg"
+                        x1="0"
+                        y1="0"
+                        x2="1"
+                        y2="1"
+                    >
+                        <stop offset="0" stop-color="#27366e"/>
+                        <stop offset="1" stop-color="#122b42"/>
+                    </linearGradient>
+
+                    <linearGradient
+                        id="van-body"
+                        x1="0"
+                        y1="0"
+                        x2="1"
+                        y2="1"
+                    >
+                        <stop offset="0" stop-color="#f4fbf7"/>
+                        <stop offset="1" stop-color="#b9d7d4"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- night sky -->
+                <rect
+                    width="500"
+                    height="410"
+                    fill="url(#van-bg)"
+                />
+
+                <!-- soft moon glow -->
+                <circle
+                    cx="397"
+                    cy="78"
+                    r="54"
+                    fill="#a88cff"
+                    opacity=".18"
+                />
+
+                <circle
+                    cx="397"
+                    cy="78"
+                    r="32"
+                    fill="#ffd96a"
+                    opacity=".9"
+                />
+
+                <!-- stars -->
+                <g fill="#f4fbf7">
+                    <circle cx="58" cy="62" r="3"/>
+                    <circle cx="112" cy="105" r="2"/>
+                    <circle cx="176" cy="58" r="3"/>
+                    <circle cx="294" cy="74" r="2"/>
+                    <circle cx="454" cy="125" r="3"/>
+                    <circle cx="430" cy="205" r="2"/>
+                    <circle cx="70" cy="188" r="2"/>
+                </g>
+
+                <!-- tiny constellation -->
+                <g
+                    fill="none"
+                    stroke="#61e5e0"
+                    stroke-width="2"
+                    opacity=".55"
+                >
+                    <path d="M73 62 L100 83 L126 70 L150 94"/>
+                </g>
+
+                <!-- distant hills -->
+                <path
+                    d="M0 300 Q80 250 156 291 T312 286 T500 271 V410 H0Z"
+                    fill="#173c48"
+                />
+
+                <!-- ground -->
+                <path
+                    d="M0 325 Q125 307 250 324 T500 317 V410 H0Z"
+                    fill="#102a35"
+                />
+
+                <!-- van shadow -->
+                <ellipse
+                    cx="255"
+                    cy="346"
+                    rx="175"
+                    ry="24"
+                    fill="#071720"
+                    opacity=".7"
+                />
+
+                <!-- van body -->
+                <path
+                    d="
+                        M92 300
+                        V194
+                        Q92 166 119 166
+                        H325
+                        Q348 166 365 186
+                        L409 239
+                        Q421 253 421 273
+                        V300
+                        Z
+                    "
+                    fill="url(#van-body)"
+                />
+
+                <!-- dark lower trim -->
+                <path
+                    d="M92 286 H421 V306 H92Z"
+                    fill="#2d5660"
+                />
+
+                <!-- roof -->
+                <path
+                    d="
+                        M103 166
+                        Q108 145 132 142
+                        H315
+                        Q338 143 354 164
+                        L365 180
+                        H98
+                        Z
+                    "
+                    fill="#75e08c"
+                />
+
+                <!-- serving window -->
+                <rect
+                    x="140"
+                    y="186"
+                    width="125"
+                    height="72"
+                    rx="11"
+                    fill="#10263a"
+                />
+
+                <!-- warm window glow -->
+                <rect
+                    x="148"
+                    y="194"
+                    width="109"
+                    height="56"
+                    rx="8"
+                    fill="#ffd96a"
+                    opacity=".82"
+                />
+
+                <!-- counter -->
+                <path
+                    d="M134 254 H271 L260 269 H145Z"
+                    fill="#2d5660"
+                />
+
+                <!-- little food bowls -->
+                <ellipse
+                    cx="172"
+                    cy="238"
+                    rx="20"
+                    ry="8"
+                    fill="#ff927d"
+                />
+
+                <ellipse
+                    cx="219"
+                    cy="236"
+                    rx="18"
+                    ry="7"
+                    fill="#a88cff"
+                />
+
+                <!-- hanging awning -->
+                <path
+                    d="M132 181 H274"
+                    stroke="#61e5e0"
+                    stroke-width="10"
+                    stroke-linecap="round"
+                />
+
+                <!-- van side panel -->
+                <path
+                    d="M286 191 H335 L381 242 H286Z"
+                    fill="#d0e3de"
+                />
+
+                <!-- side emblem: tiny friendly alien -->
+                <g transform="translate(330 225)">
+                    <ellipse
+                        cx="0"
+                        cy="3"
+                        rx="20"
+                        ry="15"
+                        fill="#b7ed68"
+                    />
+
+                    <ellipse
+                        cx="-8"
+                        cy="0"
+                        rx="4"
+                        ry="7"
+                        fill="#17304a"
+                    />
+
+                    <ellipse
+                        cx="8"
+                        cy="0"
+                        rx="4"
+                        ry="7"
+                        fill="#17304a"
+                    />
+
+                    <path
+                        d="M-6 9 Q0 13 6 9"
+                        fill="none"
+                        stroke="#17304a"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    />
+                </g>
+
+                <!-- wheels -->
+                <circle
+                    cx="151"
+                    cy="304"
+                    r="30"
+                    fill="#101a25"
+                />
+
+                <circle
+                    cx="151"
+                    cy="304"
+                    r="14"
+                    fill="#61e5e0"
+                />
+
+                <circle
+                    cx="366"
+                    cy="304"
+                    r="30"
+                    fill="#101a25"
+                />
+
+                <circle
+                    cx="366"
+                    cy="304"
+                    r="14"
+                    fill="#61e5e0"
+                />
+
+                <!-- wheel shine -->
+                <circle
+                    cx="147"
+                    cy="300"
+                    r="4"
+                    fill="#f4fbf7"
+                    opacity=".7"
+                />
+
+                <circle
+                    cx="362"
+                    cy="300"
+                    r="4"
+                    fill="#f4fbf7"
+                    opacity=".7"
+                />
+
+                <!-- tiny steaming dish on the roof -->
+                <g class="svg-glow">
+                    <path
+                        d="M247 140 Q239 126 247 115"
+                        fill="none"
+                        stroke="#f4fbf7"
+                        stroke-width="4"
+                        stroke-linecap="round"
+                        opacity=".7"
+                    />
+
+                    <path
+                        d="M260 140 Q252 127 261 115"
+                        fill="none"
+                        stroke="#61e5e0"
+                        stroke-width="4"
+                        stroke-linecap="round"
+                        opacity=".7"
+                    />
+                </g>
+
+                <!-- foreground plant -->
+                <path
+                    d="M55 345 C57 320 63 300 75 282"
+                    fill="none"
+                    stroke="#75e08c"
+                    stroke-width="7"
+                    stroke-linecap="round"
+                />
+
+                <ellipse
+                    cx="59"
+                    cy="318"
+                    rx="25"
+                    ry="10"
+                    fill="#b7ed68"
+                    transform="rotate(-28 59 318)"
+                />
+
+                <ellipse
+                    cx="82"
+                    cy="300"
+                    rx="25"
+                    ry="10"
+                    fill="#61e5e0"
+                    transform="rotate(25 82 300)"
+                />
+            </svg>
+        </div>
+
+        <div class="card-body">
+            <div class="card-topline">
+                <span class="game-category">Van Life</span>
+                <span class="play-mark" aria-hidden="true">→</span>
+            </div>
+
+            <h3>Starlight Van (Beta)</h3>
+
+            <p>
+                You live in a small van beneath a wide sky.
+                By serving gentle, strange food to travelling
+                aliens, you can slowly turn an empty little
+                vehicle into a warm, personal home.
+            </p>
+        </div>
+    </a>
+
+    <!-- =================================================
+     CARD 5 — COSMIC HOMESTEAD
+     ================================================= -->
+
+<a
+    class="game-card"
+    href="cosmic-homestead.html"
+    aria-label="Cosmic Homestead — Coming Soon"
+>
+    <div class="card-art">
+        <svg
+            viewBox="0 0 500 410"
+            role="img"
+            aria-labelledby="homestead-title"
+        >
+            <title id="homestead-title">
+                A peaceful cosmic farm beneath a giant planet
+            </title>
+
+            <defs>
+                <linearGradient
+                    id="homestead-bg"
+                    x1="0"
+                    y1="0"
+                    x2="1"
+                    y2="1"
+                >
+                    <stop offset="0" stop-color="#244d64"/>
+                    <stop offset="1" stop-color="#14263f"/>
+                </linearGradient>
+            </defs>
+
+            <!-- cosmic sky -->
+            <rect
+                width="500"
+                height="410"
+                fill="url(#homestead-bg)"
+            />
+
+            <!-- giant planet -->
+            <circle
+                cx="394"
+                cy="82"
+                r="61"
+                fill="#a88cff"
+            />
+
+            <path
+                d="M342 67 Q394 94 446 65"
+                fill="none"
+                stroke="#cfc5ff"
+                stroke-width="10"
+                opacity=".7"
+            />
+
+            <!-- stars -->
+            <g fill="#f4fbf7" opacity=".75">
+                <circle cx="56" cy="62" r="3"/>
+                <circle cx="111" cy="112" r="2"/>
+                <circle cx="183" cy="67" r="2"/>
+                <circle cx="282" cy="48" r="3"/>
+                <circle cx="452" cy="168" r="2"/>
+                <circle cx="72" cy="194" r="2"/>
+            </g>
+
+            <!-- distant cosmic hills -->
+            <path
+                d="
+                    M0 282
+                    Q75 244 145 276
+                    T285 272
+                    T410 260
+                    T500 275
+                    V410
+                    H0
+                    Z
+                "
+                fill="#173d46"
+            />
+
+            <!-- farm soil -->
+            <path
+                d="
+                    M0 303
+                    Q95 286 180 302
+                    T350 299
+                    T500 294
+                    V410
+                    H0
+                    Z
+                "
+                fill="#17352f"
+            />
+
+            <!-- crop rows -->
+            <path
+                d="M35 334 Q110 319 185 334 T335 332 T470 323"
+                fill="none"
+                stroke="#28634c"
+                stroke-width="15"
+                stroke-linecap="round"
+            />
+
+            <path
+                d="M25 374 Q105 358 187 373 T340 371 T482 360"
+                fill="none"
+                stroke="#28634c"
+                stroke-width="15"
+                stroke-linecap="round"
+            />
+
+            <!-- central homestead -->
+            <g>
+                <!-- house shadow -->
+                <ellipse
+                    cx="252"
+                    cy="314"
+                    rx="106"
+                    ry="17"
+                    fill="#091b20"
+                    opacity=".55"
+                />
+
+                <!-- little farmhouse -->
+                <path
+                    d="M171 302 V232 L252 178 L333 232 V302 Z"
+                    fill="#d6e5df"
+                />
+
+                <!-- roof -->
+                <path
+                    d="M156 237 L252 165 L348 237 L331 248 L252 188 L173 248 Z"
+                    fill="#75e08c"
+                />
+
+                <!-- door -->
+                <rect
+                    x="235"
+                    y="247"
+                    width="34"
+                    height="55"
+                    rx="7"
+                    fill="#284b56"
+                />
+
+                <circle
+                    cx="260"
+                    cy="276"
+                    r="3"
+                    fill="#ffd96a"
+                />
+
+                <!-- windows -->
+                <rect
+                    x="190"
+                    y="246"
+                    width="30"
+                    height="29"
+                    rx="6"
+                    fill="#61e5e0"
+                />
+
+                <rect
+                    x="284"
+                    y="246"
+                    width="30"
+                    height="29"
+                    rx="6"
+                    fill="#61e5e0"
+                />
+
+                <!-- window glow -->
+                <rect
+                    x="196"
+                    y="252"
+                    width="18"
+                    height="17"
+                    rx="4"
+                    fill="#ffd96a"
+                    opacity=".65"
+                />
+
+                <rect
+                    x="290"
+                    y="252"
+                    width="18"
+                    height="17"
+                    rx="4"
+                    fill="#ffd96a"
+                    opacity=".65"
+                />
+
+                <!-- chimney -->
+                <path
+                    d="M287 195 V160 H312 V214"
+                    fill="#2d5660"
+                />
+
+                <!-- friendly smoke -->
+                <g fill="#f4fbf7" opacity=".42" class="svg-glow">
+                    <circle cx="312" cy="148" r="11"/>
+                    <circle cx="321" cy="126" r="14"/>
+                    <circle cx="315" cy="101" r="10"/>
+                </g>
+            </g>
+
+            <!-- alien crops -->
+            <g class="svg-glow">
+                <!-- crop 1 -->
+                <path
+                    d="M92 349 C91 325 94 306 103 287"
+                    fill="none"
+                    stroke="#75e08c"
+                    stroke-width="7"
+                    stroke-linecap="round"
+                />
+
+                <ellipse
+                    cx="89"
+                    cy="316"
+                    rx="27"
+                    ry="11"
+                    fill="#b7ed68"
+                    transform="rotate(-25 89 316)"
+                />
+
+                <ellipse
+                    cx="110"
+                    cy="301"
+                    rx="28"
+                    ry="11"
+                    fill="#61e5e0"
+                    transform="rotate(22 110 301)"
+                />
+
+                <circle
+                    cx="103"
+                    cy="282"
+                    r="13"
+                    fill="#ff927d"
+                />
+
+                <!-- crop 2 -->
+                <path
+                    d="M399 351 C399 325 396 307 387 289"
+                    fill="none"
+                    stroke="#75e08c"
+                    stroke-width="7"
+                    stroke-linecap="round"
+                />
+
+                <ellipse
+                    cx="390"
+                    cy="319"
+                    rx="28"
+                    ry="11"
+                    fill="#61e5e0"
+                    transform="rotate(-22 390 319)"
+                />
+
+                <ellipse
+                    cx="409"
+                    cy="302"
+                    rx="28"
+                    ry="11"
+                    fill="#b7ed68"
+                    transform="rotate(24 409 302)"
+                />
+
+                <circle
+                    cx="388"
+                    cy="283"
+                    r="13"
+                    fill="#a88cff"
+                />
+            </g>
+
+            <!-- little alien farmer -->
+            <g transform="translate(340 335)">
+                <ellipse
+                    cx="0"
+                    cy="0"
+                    rx="22"
+                    ry="17"
+                    fill="#b7ed68"
+                />
+
+                <ellipse
+                    cx="-8"
+                    cy="-3"
+                    rx="4"
+                    ry="7"
+                    fill="#183142"
+                />
+
+                <ellipse
+                    cx="8"
+                    cy="-3"
+                    rx="4"
+                    ry="7"
+                    fill="#183142"
+                />
+
+                <path
+                    d="M-6 8 Q0 12 6 8"
+                    fill="none"
+                    stroke="#183142"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                />
+
+                <!-- tiny watering can -->
+                <path
+                    d="M22 4 Q40 0 45 10 Q39 20 26 16"
+                    fill="#61e5e0"
+                />
+
+                <path
+                    d="M42 9 L55 4"
+                    stroke="#61e5e0"
+                    stroke-width="4"
+                    stroke-linecap="round"
+                />
+            </g>
+        </svg>
+    </div>
+
+    <div class="card-body">
+        <div class="card-topline">
+            <span class="game-category">Farming</span>
+            <span class="play-mark" aria-hidden="true">→</span>
+        </div>
+
+        <h3>Cosmic Homestead (Coming Soon!)</h3>
+
+        <p>
+            Build a cosy homestead among the stars, grow strange
+            alien crops, and turn a little patch of another world
+            into a thriving cosmic farm. 
+        </p>
+    </div>
+</a>
+
+
+</div>
+            </section>
+        </div>
+    </main>
+
+
+    <!-- =========================================================
+         FOOTER
+         ========================================================= -->
+
+    <footer>
+        <div class="site-shell">
+
+            <div class="footer-panel">
+
+                <div class="footer-copy">
+                    <strong>Part of the Alien Farmer Family.</strong>
+                    <span>
+                        Keep growing, keep playing, and mind the space weeds.
+                    </span>
+                </div>
+
+                <a
+                    class="footer-link"
+                    href="https://hobbyist-dev.github.io/Alien-Farmer"
+                    aria-label="Visit Alien Farmer"
+                >
+                    Alien Farmer
+                    <span aria-hidden="true">↗</span>
+                </a>
+
+            </div>
+
+        </div>
+    </footer>
+
+
+    <!-- =========================================================
+         JAVASCRIPT
+         ========================================================= -->
+
+    <script>
+        /*
+         * Alien Farmer Lounge
+         * -------------------
+         * JavaScript is intentionally minimal.
+         *
+         * The website remains fully functional without JavaScript.
+         * This only adds a very subtle pointer-responsive ambience
+         * to the spaceship background on devices that support it.
+         */
+
+        (() => {
+            const background = document.querySelector(".space-glow");
+
+            if (!background) return;
+
+            const reducedMotion =
+                window.matchMedia &&
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+            if (reducedMotion) return;
+
+            let frameRequested = false;
+
+            document.addEventListener("pointermove", (event) => {
+                if (frameRequested) return;
+
+                frameRequested = true;
+
+                requestAnimationFrame(() => {
+                    const x = (event.clientX / window.innerWidth - 0.5) * 16;
+                    const y = (event.clientY / window.innerHeight - 0.5) * 10;
+
+                    background.style.transform =
+                        `translateX(calc(-50% + ${x}px)) translateY(${y}px)`;
+
+                    frameRequested = false;
+                });
+            }, { passive: true });
+        })();
+    </script>
+
+</body>
+</html>

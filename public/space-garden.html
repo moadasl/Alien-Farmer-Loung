@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#081225">
+<meta name="description" content="Space Garden — Tend a tiny garden and discover unusual alien blooms.">
+<title>Space Garden — Alien Farmer</title>
+<style>
+:root{--bg:#071020;--panel:#101a30;--panel2:#16233d;--ink:#edf6ff;--muted:#9fb2cb;--warm:#ffd68a;--green:#8ee0a6;--cyan:#89d9ff;--pink:#efa7e8;--danger:#ff9a9a;--shadow:0 18px 55px rgba(0,0,0,.45)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;color:inherit}button:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+#app{position:relative;width:100%;height:100%;isolation:isolate;background:#071020}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:default}
+.hud{position:absolute;z-index:5;left:14px;right:14px;top:14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+.brand{pointer-events:auto;background:rgba(8,17,35,.78);border:1px solid rgba(166,207,239,.18);backdrop-filter:blur(10px);border-radius:16px;padding:10px 14px;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.brand b{display:block;letter-spacing:.12em;font-size:14px}.brand span{font-size:11px;color:var(--muted)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}.pill{background:rgba(8,17,35,.78);border:1px solid rgba(166,207,239,.18);backdrop-filter:blur(10px);border-radius:14px;padding:8px 11px;min-width:82px;box-shadow:0 8px 28px rgba(0,0,0,.22)}.pill small{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.1em}.pill strong{font-size:13px}
+.controls{position:absolute;z-index:6;bottom:14px;left:14px;display:flex;gap:7px}.iconbtn{border:1px solid rgba(166,207,239,.18);background:rgba(8,17,35,.8);border-radius:12px;padding:8px 10px;cursor:pointer;box-shadow:0 8px 25px rgba(0,0,0,.22);font-size:12px}.iconbtn:hover{background:rgba(22,35,61,.92)}
+#toast{position:absolute;z-index:20;left:50%;bottom:22px;transform:translate(-50%,18px);opacity:0;pointer-events:none;background:rgba(11,20,39,.94);border:1px solid rgba(255,214,138,.32);border-radius:14px;padding:10px 15px;box-shadow:var(--shadow);font-size:13px;transition:.22s ease;max-width:min(92vw,440px);text-align:center}.toast-show{opacity:1!important;transform:translate(-50%,0)!important}
+#modalLayer{position:absolute;z-index:15;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,18,.5);backdrop-filter:blur(3px)}#modalLayer.open{display:flex}.panel{width:min(720px,94vw);max-height:min(82vh,760px);overflow:auto;background:linear-gradient(145deg,rgba(18,29,51,.98),rgba(10,20,38,.98));border:1px solid rgba(183,220,245,.2);border-radius:22px;box-shadow:var(--shadow);animation:panelIn .2s ease}.panel.wide{width:min(900px,95vw)}@keyframes panelIn{from{transform:translateY(10px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+.panelHead{position:sticky;top:0;z-index:2;padding:18px 20px 14px;background:linear-gradient(180deg,rgba(18,29,51,.99),rgba(18,29,51,.91));border-bottom:1px solid rgba(183,220,245,.12);display:flex;align-items:center;justify-content:space-between;gap:12px}.panelHead h2{margin:0;font-size:20px}.panelHead p{margin:4px 0 0;color:var(--muted);font-size:12px}.close{border:0;background:rgba(255,255,255,.07);border-radius:10px;width:34px;height:34px;cursor:pointer}.close:hover{background:rgba(255,255,255,.12)}.panelBody{padding:18px 20px 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.card{background:rgba(255,255,255,.045);border:1px solid rgba(183,220,245,.1);border-radius:15px;padding:13px}.card h3{margin:0 0 5px;font-size:14px}.card p{margin:0;color:var(--muted);font-size:11px;line-height:1.45}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.action{border:1px solid rgba(255,214,138,.28);background:linear-gradient(180deg,rgba(255,214,138,.16),rgba(255,214,138,.07));border-radius:10px;padding:8px 11px;cursor:pointer;font-size:12px}.action:hover{background:rgba(255,214,138,.2)}.action:disabled{opacity:.4;cursor:not-allowed}.tag{display:inline-block;border-radius:999px;padding:3px 7px;font-size:9px;background:rgba(137,217,255,.1);color:var(--cyan);margin-top:6px}.good{color:var(--green)}.muted{color:var(--muted)}.warning{color:var(--warm)}.bad{color:var(--danger)}
+.bar{height:7px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7bcf9c,#bceaa8);border-radius:inherit}.empty{padding:22px;text-align:center;color:var(--muted)}.journalItem{min-height:116px}.unknown{opacity:.55}.miniIcon{font-size:22px;margin-bottom:5px}
+#hint{position:absolute;z-index:7;display:none;pointer-events:none;background:rgba(8,17,35,.94);border:1px solid rgba(166,207,239,.18);border-radius:10px;padding:7px 9px;box-shadow:0 8px 25px rgba(0,0,0,.3);font-size:11px;white-space:nowrap}.hintTitle{font-weight:700}.hintSub{color:var(--muted);margin-top:2px}
+#mobileHelp{display:none;position:absolute;z-index:6;right:14px;bottom:14px;color:var(--muted);font-size:10px;background:rgba(8,17,35,.72);padding:7px 9px;border-radius:9px}
+@media(max-width:700px){.hud{top:8px;left:8px;right:8px}.brand{padding:8px 10px}.brand span{display:none}.stats{gap:5px}.pill{min-width:auto;padding:6px 8px}.pill small{font-size:8px}.pill strong{font-size:11px}.controls{left:8px;bottom:8px}.iconbtn{padding:7px 8px;font-size:10px}.panel{max-height:88vh;border-radius:18px}.panelHead{padding:14px 15px 11px}.panelBody{padding:14px 15px 18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:10px}.card h3{font-size:12px}.card p{font-size:10px}#mobileHelp{display:block}}
+@media(max-width:420px){.stats .pill:nth-child(4){display:none}.grid{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.001ms!important}#world{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="world" aria-label="Space Garden interactive world"></canvas>
+<div class="hud" aria-live="polite">
+  <div class="brand"><b>SPACE GARDEN</b><span>Tend a tiny garden and discover unusual alien blooms.</span></div>
+  <div class="stats">
+    <div class="pill"><small>Cycle</small><strong id="dayStat">Day 1</strong></div>
+    <div class="pill"><small>Credits</small><strong id="creditStat">120 ✦</strong></div>
+    <div class="pill"><small>Weather</small><strong id="weatherStat">Clear</strong></div>
+    <div class="pill"><small>Botany</small><strong id="discoverStat">0 / 14</strong></div>
+  </div>
+</div>
+<div class="controls">
+  <button class="iconbtn" id="journalBtn" aria-label="Open botany journal">✦ Journal</button>
+  <button class="iconbtn" id="objectiveBtn" aria-label="Show current objective">◎ Goal</button>
+  <button class="iconbtn" id="nextDayBtn" aria-label="Advance one game day">☾ Next Day</button><button class="iconbtn" id="saveBtn" aria-label="Save game">⌁ Save</button>
+  <button class="iconbtn" id="resetBtn" aria-label="Reset saved game">↻ Reset</button>
+  <a class="iconbtn" href="index.html" aria-label="Back to Alien Farmer">⌂ Home</a>
+</div>
+<div id="mobileHelp">Tap buildings, plots and glowing objects.</div>
+<div id="hint"><div class="hintTitle"></div><div class="hintSub"></div></div>
+<div id="toast" role="status"></div>
+<div id="modalLayer" aria-modal="true" role="dialog"></div>
+</div>
+<script>
+'use strict';
+/* =========================================================
+   SPACE GARDEN — single-file vanilla JS game
+   No player character or movement system exists in this game.
+========================================================= */
+const VERSION=3, SAVE_KEY='spaceGardenSave_v3';
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+const modalLayer=document.getElementById('modalLayer'),hint=document.getElementById('hint'),toastEl=document.getElementById('toast');
+const dayStat=document.getElementById('dayStat'),creditStat=document.getElementById('creditStat'),weatherStat=document.getElementById('weatherStat'),discoverStat=document.getElementById('discoverStat');
+let W=0,H=0,dpr=1,worldScale=1,worldOffset={x:0,y:0},hovered=null,lastTime=0,toastTimer=0;
+
+const CROPS={
+ moon_orchid:{name:'Moon Orchid',rarity:'Common',seedCost:12,sell:28,grow:26,color:'#d8c5ff',glow:'#cdb6ff',desc:'A shy lunar flower that opens beneath starlight.',conditions:[]},
+ glowroot:{name:'Glowroot',rarity:'Common',seedCost:15,sell:34,color:'#9cf0ad',glow:'#8df0aa',desc:'A sturdy root vegetable with a gentle inner light.',conditions:[]},
+ nebula_tomato:{name:'Nebula Tomato',rarity:'Uncommon',seedCost:22,sell:48,color:'#ff9e86',glow:'#ffb394',desc:'A sweet fruit marbled with tiny cosmic clouds.',conditions:['clear','rain']},
+ crystal_bloom:{name:'Crystal Bloom',rarity:'Rare',seedCost:38,sell:92,color:'#8be9ff',glow:'#75e8ff',desc:'Petals form translucent mineral facets.',conditions:['meteor','aurora']},
+ starpetal:{name:'Starpetal',rarity:'Rare',seedCost:44,sell:108,color:'#fff0a7',glow:'#ffe78b',desc:'Its petals catch and hold stray starlight.',conditions:['aurora']},
+ void_rose:{name:'Void Rose',rarity:'Very Rare',seedCost:70,sell:190,color:'#d99bea',glow:'#d77af2',desc:'A dark velvet bloom with a strange violet halo.',conditions:['meteor','anomaly']},
+ aurora_fern:{name:'Aurora Fern',rarity:'Rare',seedCost:52,sell:125,color:'#83f1d4',glow:'#72f5d2',desc:'Fronds shimmer in bands of polar colour.',conditions:['aurora','rain']},
+ comet_blossom:{name:'Comet Blossom',rarity:'Very Rare',seedCost:85,sell:225,color:'#f7d4a0',glow:'#ffd39b',desc:'A fleeting blossom shaped by comet dust.',conditions:['meteor']},
+ pollen_lily:{name:'Pollen Lily',rarity:'Uncommon',seedCost:30,sell:70,color:'#f2a7d7',glow:'#f7a7db',desc:'Releases luminous pollen into the night air.',conditions:['pollen']},
+ frost_moss:{name:'Frost Moss',rarity:'Uncommon',seedCost:26,sell:62,color:'#b8e9e4',glow:'#a9eff0',desc:'Soft moss that thrives in the cold shadow of planets.',conditions:['frost']},
+ sunless_pepper:{name:'Sunless Pepper',rarity:'Uncommon',seedCost:24,sell:56,color:'#f6b96d',glow:'#ffc278',desc:'A warm little pepper grown without a sun.',conditions:['clear']},
+ prism_cactus:{name:'Prism Cactus',rarity:'Rare',seedCost:58,sell:142,color:'#b5e5ff',glow:'#9cdfff',desc:'Its ridges refract the light from nearby stars.',conditions:['meteor','clear']},
+ echo_mushroom:{name:'Echo Mushroom',rarity:'Uncommon',seedCost:20,sell:52,color:'#c5b4ff',glow:'#ad9cff',desc:'A soft fungus that seems to remember every footstep.',conditions:['mist']},
+ spectral_vine:{name:'Spectral Vine',rarity:'Very Rare',seedCost:76,sell:205,color:'#b8f6e5',glow:'#9ff4dc',desc:'A vine that briefly becomes transparent under auroras.',conditions:['aurora','anomaly']},
+ nebula_rose:{name:'Nebula Rose',rarity:'Legendary',seedCost:110,sell:330,color:'#ffb8d8',glow:'#ff8ec1',desc:'A rare bloom containing a miniature moving nebula.',conditions:['anomaly','aurora']}
+};
+const MUTATIONS={
+ moon_orchid:{name:'Lunar Prism Orchid',rarity:'Rare',mult:2.8,color:'#e8dcff',glow:'#d8c6ff'},
+ glowroot:{name:'Aurora Glowroot',rarity:'Rare',mult:2.6,color:'#b9ffd3',glow:'#a1ffd0'},
+ nebula_tomato:{name:'Supernova Tomato',rarity:'Rare',mult:2.5,color:'#ffc1ae',glow:'#ffab96'},
+ crystal_bloom:{name:'Living Crystal Bloom',rarity:'Very Rare',mult:2.4,color:'#b7f5ff',glow:'#99efff'},
+ starpetal:{name:'Falling-Star Starpetal',rarity:'Very Rare',mult:2.5,color:'#fff8c9',glow:'#fff1a0'},
+ void_rose:{name:'Eventide Void Rose',rarity:'Legendary',mult:2.4,color:'#f1b4ff',glow:'#e895ff'}
+};
+const WEATHERS={
+ clear:{name:'Clear Starfield',icon:'✦',desc:'A calm sky. Sunless Pepper grows especially well.'},
+ aurora:{name:'Aurora',icon:'≋',desc:'Rare flowers are more likely to mutate tonight.'},
+ rain:{name:'Cosmic Rain',icon:'⋰',desc:'Crops grow faster and Aurora Ferns thrive.'},
+ meteor:{name:'Meteor Shower',icon:'☄',desc:'Meteor fragments may appear around the garden.'},
+ mist:{name:'Glowing Mist',icon:'≈',desc:'Echo Mushrooms and strange discoveries favour the mist.'},
+ frost:{name:'Starlit Frost',icon:'❄',desc:'Frost Moss loves this quiet cold.'},
+ pollen:{name:'Alien Pollen',icon:'✺',desc:'Pollen Lily can appear in surprising places.'},
+ anomaly:{name:'Cosmic Anomaly',icon:'◈',desc:'Reality is thin; extraordinary blooms may emerge.'}
+};
+const LOCATIONS=[
+ {id:'garden',type:'garden',x:.07,y:.27,w:.40,h:.40,title:'Garden',sub:'Plant, tend & harvest'},
+ {id:'market',type:'market',x:.61,y:.10,w:.22,h:.22,title:'Market',sub:'Buy & sell with Muadh'},
+ {id:'greenhouse',type:'greenhouse',x:.53,y:.39,w:.25,h:.24,title:'Greenhouse',sub:'Cultivation upgrades'},
+ {id:'workshop',type:'workshop',x:.08,y:.70,w:.20,h:.18,title:'Workshop',sub:'Garden upgrades'},
+ {id:'storage',type:'storage',x:.31,y:.73,w:.13,h:.13,title:'Storage',sub:'Inventory'},
+ {id:'research',type:'research',x:.70,y:.64,w:.21,h:.19,title:'Research Station',sub:'Alien botany'},
+ {id:'expansion',type:'expansion',x:.85,y:.38,w:.11,h:.15,title:'Expansion',sub:'Grow the garden'}
+];
+const PLOT_LAYOUT=[
+ {x:.14,y:.38},{x:.38,y:.38},{x:.62,y:.38},{x:.86,y:.38},
+ {x:.14,y:.58},{x:.38,y:.58},{x:.62,y:.58},{x:.86,y:.58},
+ {x:.14,y:.78},{x:.38,y:.78},{x:.62,y:.78},{x:.86,y:.78}
+];
+const DECOR_TYPES=[
+ {id:'lantern',name:'Warm Lantern',cost:55,desc:'A tiny amber light.',glyph:'✦'},
+ {id:'crystal',name:'Glow Crystal',cost:80,desc:'A soft bioluminescent crystal.',glyph:'◆'},
+ {id:'bench',name:'Mossy Bench',cost:70,desc:'A quiet place to admire the garden.',glyph:'▬'},
+ {id:'arch',name:'Flower Arch',cost:120,desc:'A living archway of alien blooms.',glyph:'⌒'},
+ {id:'sculpture',name:'Alien Sculpture',cost:150,desc:'A curious old botanical relic.',glyph:'◇'}
+];
+
+function freshState(){
+ return {version:VERSION,day:1,credits:120,weather:'clear',weatherAge:0,nextWeather:rand(120,240),weatherDuration:0,inventory:{moon_orchid_seed:3,glowroot_seed:2},crops:Array.from({length:12},(_,i)=>({id:i,state:'empty',crop:null,age:0,ready:false,mutation:null})),discoveries:[],upgrades:{soil:0,irrigation:0,mutation:0,greenhouse:0,storage:0},expansions:0,decorations:[],marketSeed:17,market:{},events:[],activeEvent:null,eventCooldown:0,objective:{kind:'plant',target:3,progress:0,text:'Grow 3 Moon Orchids'},lastSaved:0,stats:{harvested:0,mutations:0,events:0}};
+}
+let state=freshState();
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))} function rand(a,b){return a+Math.random()*(b-a)} function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function esc(s){return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+function notify(msg){toastEl.textContent=msg;toastEl.classList.add('toast-show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('toast-show'),2600)}
+function seedKey(id){return id+'_seed'}
+function rarityClass(r){return r==='Legendary'?'warning':r==='Very Rare'?'bad':r==='Rare'?'good':'muted'}
+function weightedWeather(){
+ const pool=['clear','clear','rain','aurora','meteor','mist','frost','pollen','anomaly']; return pick(pool);
+}
+function marketRefresh(){
+ const ids=Object.keys(CROPS); let rng=state.marketSeed; const chosen=[];
+ for(let i=0;i<5;i++){rng=(rng*9301+49297)%233280;chosen.push(ids[Math.floor((rng/233280)*ids.length)]);}
+ state.market={}; chosen.forEach((id,i)=>state.market[id]={qty:2+(i%3),price:Math.round(CROPS[id].seedCost*(1.0+(rng%31)/100))}); state.marketSeed=(state.marketSeed*1103515245+12345)>>>0;
+}
+function sanitize(raw){
+ const base=freshState(); if(!raw||typeof raw!=='object')return base;
+ const s=base; s.day=clamp(Number(raw.day)||1,1,999999);s.credits=Math.max(0,Math.floor(Number(raw.credits)||0));
+ if(WEATHERS[raw.weather])s.weather=raw.weather;s.weatherAge=Math.max(0,Number(raw.weatherAge)||0);s.nextWeather=clamp(Number(raw.nextWeather)||rand(120,240),120,240);s.weatherDuration=clamp(Number(raw.weatherDuration)||0,0,180);
+ if(raw.inventory&&typeof raw.inventory==='object')for(const [k,v] of Object.entries(raw.inventory)){if(/^[a-z_]+$/.test(k))s.inventory[k]=Math.max(0,Math.floor(Number(v)||0));}
+ if(Array.isArray(raw.crops))raw.crops.slice(0,12).forEach((p,i)=>{if(!p||typeof p!=='object')return;const q=s.crops[i];q.state=['empty','growing','ready'].includes(p.state)?p.state:'empty';q.crop=CROPS[p.crop]?p.crop:null;q.age=clamp(Number(p.age)||0,0,9999);q.ready=!!p.ready;q.mutation=MUTATIONS[p.mutation]&&p.crop?p.mutation:null;if(q.state==='empty')Object.assign(q,{crop:null,age:0,ready:false,mutation:null});});
+ if(Array.isArray(raw.discoveries))s.discoveries=[...new Set(raw.discoveries.filter(k=>CROPS[k]||k.startsWith('mutation_')&&MUTATIONS[k.slice(9)]))];
+ if(raw.upgrades&&typeof raw.upgrades==='object')for(const k of Object.keys(s.upgrades))s.upgrades[k]=clamp(Math.floor(Number(raw.upgrades[k])||0),0,5);
+ s.expansions=clamp(Math.floor(Number(raw.expansions)||0),0,3);s.decorations=Array.isArray(raw.decorations)?raw.decorations.filter(d=>d&&DECOR_TYPES.some(x=>x.id===d.id)).slice(0,20):[];
+ s.marketSeed=Number.isFinite(raw.marketSeed)?raw.marketSeed:17;s.market=raw.market&&typeof raw.market==='object'?raw.market:{};
+ if(raw.objective&&typeof raw.objective==='object')s.objective={kind:String(raw.objective.kind||'plant'),target:Math.max(1,Number(raw.objective.target)||3),progress:Math.max(0,Number(raw.objective.progress)||0),text:String(raw.objective.text||'Grow 3 Moon Orchids')};
+ s.stats=Object.assign(s.stats,raw.stats||{});s.activeEvent=null;s.events=[];s.eventCooldown=Math.max(0,Number(raw.eventCooldown)||0);return s;
+}
+function saveGame(){try{state.lastSaved=Date.now();localStorage.setItem(SAVE_KEY,JSON.stringify(state));notify('Game saved locally.');}catch(e){notify('Could not save locally on this browser.')}}
+function loadGame(){try{const raw=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');state=sanitize(raw);if(!Object.keys(state.market).length)marketRefresh();}catch(e){state=freshState();marketRefresh();notify('A fresh garden was created because the save was invalid.')}}
+function resetGame(){if(!confirm('Reset Space Garden and erase this local save?'))return;try{localStorage.removeItem(SAVE_KEY)}catch(e){}state=freshState();marketRefresh();closeModal();renderHUD();render(performance.now());notify('A new garden is ready.');}
+
+function worldRect(){return {x:0,y:0,w:W/worldScale,h:H/worldScale}}
+function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';worldScale=Math.min(W/1000,H/680);worldScale=clamp(worldScale,.48,1.25);worldOffset.x=(W-1000*worldScale)/2;worldOffset.y=(H-680*worldScale)/2;ctx.setTransform(dpr,0,0,dpr,0,0)}
+function sx(x){return worldOffset.x+x*worldScale} function sy(y){return worldOffset.y+y*worldScale}
+function wx(px){return (px-worldOffset.x)/worldScale} function wy(py){return (py-worldOffset.y)/worldScale}
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
+function glowCircle(x,y,r,color,alpha=.25){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace(')',`,${alpha})`).replace('rgb','rgba'));}
+function rgba(hex,a){let h=hex.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}
+
+const stars=Array.from({length:180},(_,i)=>({x:rand(0,1000),y:rand(0,680),r:rand(.35,1.65),p:rand(0,Math.PI*2),s:rand(.4,1.2)}));
+function pxRect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))}
+function pixelPanel(x,y,w,h,base,edge,hi){
+ pxRect(x+3,y+4,w-6,h-4,'rgba(0,0,0,.28)');pxRect(x,y,w,h,base);
+ pxRect(x+2,y+2,w-4,3,hi);pxRect(x+2,y+h-3,w-4,2,edge);pxRect(x+2,y+2,3,h-4,hi);pxRect(x+w-3,y+3,2,h-6,edge);
+}
+function pixelLamp(x,y,c='#ffd68a'){pxRect(x-2,y,4,7,'#4b3b36');pxRect(x-4,y+6,8,5,'#5a4438');ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=9;pxRect(x-3,y+5,6,5,c);ctx.shadowBlur=0}
+function drawBackground(t){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#020716');g.addColorStop(.55,'#061327');g.addColorStop(1,'#081a2a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // Layered pixel-cluster nebulae and distant dust.
+ ctx.save();ctx.globalAlpha=.18;for(let i=0;i<58;i++){const x=35+(i*137)%930,y=35+(i*71)%230,s=2+(i%5);pxRect(sx(x),sy(y),s*worldScale,(1+(i%3))*worldScale,i%2?'#6c5bb0':'#3e8b9b')}ctx.restore();
+ stars.forEach((s,i)=>{const a=.45+.3*Math.sin(t*s.s*.001+s.p);pxRect(sx(s.x),sy(s.y),Math.max(1,Math.round(s.r*worldScale*2)),Math.max(1,Math.round(s.r*worldScale*2)),`rgba(220,235,255,${a})`);if(i%19===0){pxRect(sx(s.x)-1,sy(s.y)-4,3,9,`rgba(220,235,255,${a*.35})`);pxRect(sx(s.x)-4,sy(s.y)-1,9,3,`rgba(220,235,255,${a*.25})`)}});
+ planet(820,95,46,'#39436b','#a38dbf');planet(115,115,27,'#3b566e','#7ca5af');
+ // rectangular world platform — retain exact existing footprint/layout.
+ ctx.save();ctx.translate(sx(500),sy(360));ctx.scale(worldScale,worldScale);
+ pxRect(-475,-265,950,530,'rgba(0,0,0,.4)');pixelPanel(-470,-255,940,510,'#112a39','#0b1c2a','#204755');pixelPanel(-450,-235,900,470,'#183d45','#0e2b34','#24565a');
+ // Dense but restrained ground texture.
+ for(let i=0;i<210;i++){const x=-430+(i*83)%860,y=-215+(i*47)%430;const typ=i%7;pxRect(x,y,typ<2?4:2+(i%3),typ===0?3:2,typ<2?'#24535a':typ<4?'#1b464e':typ===4?'#214951':'#173941');if(i%17===0)pxRect(x+4,y+2,3,2,'#2c5d58')}
+ // Small stone clusters establish a handcrafted terrain edge.
+ for(let i=0;i<24;i++){const x=-438+(i*71)%876,y=-225+(i*53)%450;pxRect(x,y,5+(i%3),3,'#31535a');pxRect(x+2,y-2,3,2,'#40666a')}
+ ctx.strokeStyle='#2c6662';ctx.lineWidth=2;ctx.strokeRect(-447,-232,894,464);ctx.restore();
+}
+function planet(x,y,r,a,b){const g=ctx.createRadialGradient(sx(x-r*.25),sy(y-r*.25),2,sx(x),sy(y),sx(r));g.addColorStop(0,a);g.addColorStop(1,b);ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx(x),sy(y),r*worldScale,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.1)';ctx.stroke()}
+function label(x,y,title,sub,alpha=1){ctx.textAlign='center';ctx.fillStyle=`rgba(239,246,255,${alpha})`;ctx.font=`700 ${13*worldScale}px system-ui`;ctx.fillText(title,sx(x),sy(y));ctx.fillStyle=`rgba(165,185,209,${alpha})`;ctx.font=`${9*worldScale}px system-ui`;ctx.fillText(sub,sx(x),sy(y+15));}
+
+function drawBuilding(loc,t){
+ const x=loc.x*1000,y=loc.y*680,w=loc.w*1000,h=loc.h*680;const X=sx(x),Y=sy(y),S=worldScale;ctx.save();ctx.translate(X,Y);ctx.scale(S,S);
+ const hover=hovered&&hovered.id===loc.id;if(hover){ctx.shadowColor='rgba(255,214,138,.35)';ctx.shadowBlur=16}
+ pixelPanel(4,7,w-8,h-7,'#10202b','#09151e','#1e3945');ctx.shadowBlur=0;
+ if(loc.type==='garden')drawGardenBuilding(w,h,t);else if(loc.type==='market')drawMarket(w,h,t);else if(loc.type==='greenhouse')drawGreenhouse(w,h,t);else if(loc.type==='workshop')drawWorkshop(w,h,t);else if(loc.type==='research')drawResearch(w,h,t);else if(loc.type==='storage')drawStorage(w,h,t);else drawExpansion(w,h,t);
+ if(hover){ctx.strokeStyle='#ffd68a';ctx.lineWidth=2;ctx.strokeRect(2,2,w-4,h-4)}ctx.restore();label(x+w/2,y+h+18,loc.title,loc.sub,hover?1:.9);
+}
+function buildingShadow(w,h){pxRect(8,h-8,w-16,6,'rgba(0,0,0,.32)');pxRect(16,h-12,w-32,4,'rgba(0,0,0,.18)')}
+function windowSprite(x,y,w,h,glow='#ffd68a'){pxRect(x-2,y-2,w+4,h+4,'#1b2029');pxRect(x,y,w,h,'#6f5a4a');pxRect(x+2,y+2,w-4,h-4,glow);pxRect(x+w/2-1,y+1,2,h-2,'#473b3a');pxRect(x+1,y+h/2-1,w-2,2,'#473b3a');pxRect(x+2,y+2,w-5,2,'rgba(255,244,195,.65)')}
+function pipeRun(points,c='#55767a'){ctx.strokeStyle='#182d33';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.stroke();}
+function crate(x,y,w,h,c='#805b3d'){pxRect(x+2,y+3,w,h,'rgba(0,0,0,.25)');pxRect(x,y,w,h,c);pxRect(x+2,y+2,w-4,2,'#b17a4e');pxRect(x+2,y+h-3,w-4,2,'#543d31');pxRect(x+w/2-1,y,2,h,'#5b4031')}
+function leafTuft(x,y,c1,c2,flip=1){pxRect(x-2,y,4,13,c1);pxRect(x-9,y+4,8,4,c2);pxRect(x+1,y-2,9,4,c1);pxRect(x-7,y-4,7,4,c2);if(flip<0){pxRect(x+2,y+5,9,4,c2);pxRect(x-8,y-5,7,3,c1)}}
+function drawGardenBuilding(w,h,t){
+ buildingShadow(w,h);pixelPanel(0,8,w,h-8,'#1c4a42','#102d2d','#39735e');
+ // Layered garden canopy, timber edging and irrigation rails.
+ pxRect(8,20,w-16,5,'#0e2c2b');pxRect(12,27,w-24,3,'#356b58');pxRect(12,31,w-24,2,'#78a66f');
+ for(let x=16;x<w-16;x+=30){pxRect(x,34,3,h-64,'#2b5e4d');pxRect(x-5,39,13,2,'#38765e');pxRect(x+7,51,3,2,'#477d62')}
+ pxRect(15,h-25,w-30,3,'#6b5a43');for(let x=18;x<w-18;x+=22){pxRect(x,h-29,3,10,'#80664a');pxRect(x+3,h-28,9,2,'#9a754f')}
+ // Soil beds remain at their existing positions and dimensions.
+ state.crops.forEach((p,i)=>{const q=PLOT_LAYOUT[i];if(i>=6&&state.expansions<1)return;const pw=Math.min(78,w*.19),ph=Math.min(46,h*.16);const cx=q.x*w,cy=q.y*h-.12*h;plotArt(cx,cy,pw,ph,p,t)});
+ // Garden clutter is placed in unused space, never over the plot anchors.
+ for(let i=0;i<7;i++)pixelLamp(15+i*(w-30)/6,12,'#ffd68a');
+ // Small irrigation junctions.
+ for(let i=0;i<3;i++){const x=w*.16+i*w*.34;pxRect(x,h*.67,9,3,'#6a8f86');pxRect(x+3,h*.67-5,3,5,'#7fb1a0');pxRect(x+1,h*.67+3,7,2,'#355e58')}
+}
+function plotArt(cx,cy,w,h,p,t){
+ // Plot anchor is exactly the existing hitbox centre.
+ ctx.save();ctx.translate(Math.round(cx),Math.round(cy));
+ pxRect(-w/2+3,-h/2+4,w-6,h-4,'rgba(0,0,0,.30)');pxRect(-w/2,-h/2,w,h,'#443129');pxRect(-w/2+3,-h/2+3,w-6,h-6,'#72513a');
+ // Hand-authored soil clusters, furrows and stone edging.
+ for(let i=0;i<22;i++){const x=-w*.40+((i*17)%Math.max(4,Math.floor(w*.80))),y=-h*.28+((i*11)%Math.max(4,Math.floor(h*.56)));pxRect(x,y,2+(i%3===0?2:0),2,i%5===0?'#98704a':i%3?'#5b412f':'#805a3d')}
+ for(let row=-1;row<=1;row++){pxRect(-w*.38,row*h*.18,w*.76,2,'#60442f');for(let i=0;i<5;i++)pxRect(-w*.34+i*w*.17,row*h*.18+3,4,2,'#8b6240')}
+ for(let i=0;i<Math.floor(w/11);i++){pxRect(-w/2+i*11,-h/2,5,3,i%2?'#94704b':'#6b4b36');pxRect(-w/2+i*11,h/2-3,5,3,i%2?'#6a4a36':'#51392f')}
+ if(p.state==='empty'){pxRect(-9,2,4,3,'#d3b77c');pxRect(7,7,3,2,'#b59b68');pxRect(-2,-8,3,3,'#9e8257');pxRect(10,-5,2,2,'#c9ab72')}
+ else plantArt(0,h*.16,w*.34,h*.8,p,t);
+ ctx.restore();
+}
+function plantArt(x,y,w,h,p,t){
+ const crop=CROPS[p.crop]||CROPS.moon_orchid;const maturity=p.state==='ready'?1:clamp(p.age/(growTime(p.crop)),.16,1);const s=.42+.58*maturity;const base=p.mutation?MUTATIONS[p.mutation].color:crop.color;const glow=p.mutation?MUTATIONS[p.mutation].glow:crop.glow;
+ ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(s,s);
+ // Dark silhouette gives every plant a crisp sprite boundary.
+ ctx.shadowColor=rgba(glow,.5);ctx.shadowBlur=p.state==='ready'?9:4;
+ pxRect(-2,-2,4,27,'#315f45');pxRect(-1,4,2,20,'#5b8c59');
+ if(maturity<.32){pxRect(-3,9,6,8,'#3f7651');pxRect(-9,5,7,4,base);pxRect(2,1,8,4,base);pxRect(-4,0,5,3,'#77a968')}
+ else if(maturity<.58){
+   leafTuft(0,3,'#4b8b58',base,1);leafTuft(-2,9,'#39734d',base,-1);pxRect(-2,-10,4,9,'#4d8757');pxRect(2,-14,8,5,base);pxRect(-8,-7,7,4,base);
+ }else{
+   leafTuft(-1,7,'#39734d',base,1);leafTuft(1,12,'#4c8b59',base,-1);leafTuft(-1,-2,'#3b7c52',base,1);
+   // Distinct crown based on crop identity, without changing crop logic.
+   const id=p.crop||'';
+   if(/crystal|prism|frost/.test(id)){for(let i=0;i<5;i++){const ox=-13+i*7,oy=-20-(i%2)*5;pxRect(ox,oy,5,12,i%2?base:'#9ddcf2');pxRect(ox+1,oy,3,2,'#e7fbff')}}
+   else if(/mushroom|rose|orchid|blossom|bloom|lily/.test(id)){pxRect(-13,-18,7,7,base);pxRect(6,-20,8,7,base);pxRect(-4,-27,9,9,base);pxRect(-1,-30,3,3,'#fff0b7');pxRect(-12,-17,3,2,'#f2c5df');pxRect(9,-19,3,2,'#f2c5df')}
+   else if(/vine|fern/.test(id)){pxRect(-14,-15,4,19,base);pxRect(10,-18,4,22,base);pxRect(-9,-23,5,9,'#78c68a');pxRect(5,-26,5,10,'#78c68a');pxRect(-2,-31,5,10,base)}
+   else{for(let i=0;i<6;i++){const ox=-18+i*7,oy=-16-(i%3)*5;pxRect(ox,oy,6,12,i%2?base:'#5ca866');pxRect(ox+1,oy,4,2,'#d6f4b0')}pxRect(-5,-29,10,7,base);pxRect(-2,-33,4,4,'#f7e0a0')}
+ }
+ ctx.shadowBlur=0;
+ if(p.state==='ready'){pxRect(-2,-40+Math.round(Math.sin(t*.004)*2),5,5,glow);pxRect(-9,-37,3,3,glow);pxRect(8,-35,3,3,glow)}
+ ctx.restore();
+}
+function drawMarket(w,h,t){
+ buildingShadow(w,h);pixelPanel(5,27,w-10,h-32,'#4d3540','#2a2530','#7a5360');
+ // Multi-tiered timber market facade.
+ pxRect(-3,20,w+6,10,'#2e2c3a');for(let i=0;i<8;i++){pxRect(i*w/8,20,w/8+1,8,i%2?'#b36d62':'#5b7780')}
+ pxRect(8,30,w-16,4,'#d39a69');pxRect(11,34,w-22,3,'#3b2d31');
+ windowSprite(w*.13,h*.40,w*.19,18,'#f0bf75');windowSprite(w*.68,h*.40,w*.19,18,'#e6b86f');
+ pxRect(12,h*.48,w-24,5,'#b78359');pxRect(15,h*.53,w-30,18,'#302b31');
+ for(let i=0;i<5;i++){const x=w*.18+i*w*.16;crate(x,h*.70,12,9,['#9d6b48','#6e925f','#a37d4c','#76609b','#5e8992'][i]);pxRect(x+2,h*.68,8,3,['#e58a71','#9dd39d','#c9a7df','#e4ca7a','#8cc8d6'][i])}
+ pxRect(w*.12,h*.63,w*.76,4,'#8b654c');for(let i=0;i<5;i++){const x=w*.17+i*w*.15;pxRect(x,h*.77,10,6,['#c87d62','#76aa70','#d7b76b','#8f79b5','#6fa9b8'][i])}
+ crate(w*.04,h*.68,11,10);crate(w*.86,h*.69,10,9);pixelLamp(w*.23,8);pixelLamp(w*.50,8);pixelLamp(w*.77,8);
+ pxRect(w*.36,h*.57,w*.28,7,'#d1a25f');ctx.fillStyle='#33252a';ctx.font='700 12px monospace';ctx.textAlign='center';ctx.fillText('MARKET',w/2,h*.62);
+ pipeRun([[w*.82,h*.26],[w*.82,h*.36],[w*.74,h*.36]],'#698187');
+}
+function drawGreenhouse(w,h,t){
+ buildingShadow(w,h);pixelPanel(5,17,w-10,h-23,'#183541','#285761','#75aeb0');
+ // Strong frame grid, glass highlights and visible interior benches.
+ pxRect(10,22,w-20,4,'#70b7b1');for(let i=0;i<6;i++){const x=10+i*(w-20)/5;pxRect(x,24,4,h-37,'#477a78');pxRect(x+5,27,2,h-43,'#244b50');}
+ for(let i=0;i<4;i++){const y=34+i*(h-49)/4;pxRect(13,y,w-26,3,i%2?'#3b7770':'#5b8d88')}
+ // Lit panes.
+ for(let i=0;i<4;i++){const x=i===3?w-42:18+i*(w-36)/3;windowSprite(x,43,24,20,i%2?'#9bd6a0':'#7dc6c8')}
+ // Benches, pots, irrigation pipe and plants.
+ pxRect(15,h*.67,w-30,4,'#6e5540');pxRect(17,h*.70,w-34,3,'#3c5e58');for(let i=0;i<9+state.upgrades.greenhouse*2;i++){const x=20+(i%6)*(w-40)/5,y=h-22-Math.floor(i/6)*18;leafTuft(x,y,i%2?'#79c88d':'#a894d8',i%3?'#4b9a67':'#7564a9',i%2?1:-1)}
+ pipeRun([[w*.10,h*.81],[w*.10,h*.38],[w*.90,h*.38],[w*.90,h*.80]],'#6a9891');for(let i=0;i<5;i++)pxRect(w*.18+i*w*.16,h*.39,4,6,'#a6d9c2');
+ for(let i=0;i<5;i++)pixelLamp(22+i*(w-44)/4,h*.33,'#ffe0a0');pxRect(w*.39,9,w*.22,6,'#6e8f96');pxRect(w*.43,5,w*.14,4,'#89b9b5');
+}
+function drawWorkshop(w,h,t){
+ buildingShadow(w,h);pixelPanel(5,20,w-10,h-25,'#414650','#242b34','#68747d');
+ pxRect(0,18,w,9,'#5e646b');pxRect(6,29,w-12,3,'#858a8e');
+ // Roof vent and exhaust.
+ pxRect(w*.60,6,w*.25,12,'#2c333b');pxRect(w*.64,2,w*.17,5,'#70838a');pxRect(w*.67,0,w*.11,3,'#9aa8aa');
+ // Pegboard, tools and heavy workbench.
+ pxRect(w*.08,h*.32,w*.28,h*.20,'#303840');for(let i=0;i<4;i++){pxRect(w*.12+i*14,h*.36,3,10,i%2?'#d0a467':'#7f9aa0');pxRect(w*.10+i*14,h*.45,8,3,'#56626a')}
+ pxRect(w*.10,h*.54,w*.80,23,'#272d34');pxRect(w*.14,h*.57,w*.72,5,'#9a7551');for(let x=w*.17;x<w*.82;x+=23)pxRect(x,h*.62,5,14,'#765a43');
+ // Machinery console.
+ pxRect(w*.61,h*.36,31,35,'#28323b');pxRect(w*.66,h*.40,21,25,'#4b6970');pxRect(w*.70,h*.44,13,8,'#8fd0cf');pxRect(w*.73,h*.55,5,10,'#b8d9c8');
+ pipeRun([[w*.83,h*.28],[w*.83,h*.47],[w*.75,h*.47]],'#7d8f8d');crate(w*.04,h*.70,13,11);crate(w*.86,h*.69,12,12);
+}
+function drawResearch(w,h,t){
+ buildingShadow(w,h);pixelPanel(5,18,w-10,h-24,'#30445a','#1b2d42','#708ca0');
+ pxRect(0,28,w,5,'#829aaa');pxRect(w*.12,34,w*.76,3,'#526f83');
+ // Research cabinets and illuminated specimen wall.
+ pxRect(w*.10,h*.42,w*.80,h*.32,'#101e31');pxRect(w*.14,h*.46,w*.72,3,'#5e8790');
+ for(let i=0;i<5;i++){const x=w*(.18+i*.16);pxRect(x,h*.50,15,25,'#20384b');pxRect(x+3,h*.55,9,11,['#a8e6ff','#dda7ee','#b8f0a5','#f0d18b','#8bd8d2'][i]);pxRect(x+5,h*.53,5,3,'#efffe2');}
+ ctx.fillStyle='#91e3df';ctx.font='700 11px monospace';ctx.textAlign='center';ctx.fillText('BOTANY',w/2,h*.70);
+ // Desk, monitor, specimen rack and overhead conduit.
+ pxRect(w*.12,h*.78,w*.55,4,'#70563f');pxRect(w*.16,h*.82,5,13,'#4a3b34');pxRect(w*.63,h*.77,17,18,'#1b2d3d');pxRect(w*.65,h*.79,13,8,'#83d7d4');
+ pipeRun([[w*.78,h*.20],[w*.78,h*.38],[w*.58,h*.38]],'#6e9197');pxRect(w*.78,h*.16,12,3,'#6e9197');pxRect(w*.87,h*.11,5,5,'#91e3df');pixelLamp(w*.20,10,'#b9f1e4');pixelLamp(w*.80,10,'#b9f1e4');
+}
+function drawStorage(w,h,t){
+ buildingShadow(w,h);pixelPanel(5,23,w-10,h-29,'#6d513c','#3d302b','#9b7452');pxRect(6,24,w-12,8,'#a57d55');
+ // Layered storage bays with labels, straps and inventory.
+ crate(w*.10,h*.42,w*.30,h*.25,'#513c31');crate(w*.59,h*.42,w*.30,h*.25,'#513c31');
+ for(const x of [w*.10,w*.59]){pxRect(x+2,h*.43,w*.27,3,'#b08257');pxRect(x+w*.27,h*.43,3,h*.25,'#8b6949');pxRect(x,h*.55,w*.30,3,'#8b6949')}
+ pxRect(w*.45,h*.42,w*.10,h*.22,'#382d2b');pxRect(w*.47,h*.46,w*.06,5,'#8d6d4b');pxRect(w*.49,h*.56,4,3,'#d4b477');
+ for(let i=0;i<4;i++){pxRect(w*.14+i*w*.18,h*.75,12,6,i%2?'#7e5a3e':'#926a48');pxRect(w*.14+i*w*.18+2,h*.76,8,2,'#bd8a55')}
+ pixelLamp(w/2,h*.31,'#f1cf86');
+}
+function drawExpansion(w,h,t){
+ buildingShadow(w,h);pixelPanel(5,20,w-10,h-25,'#294e47','#17342f','#6fae91');pxRect(13,30,w-26,3,'#78b59b');
+ // Layered arch with construction braces and glowing core.
+ pxRect(w*.18,h*.73,w*.64,5,'#18362f');ctx.strokeStyle='#a6d7c0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(w*.22,h*.78);ctx.lineTo(w*.22,h*.37);ctx.lineTo(w*.34,h*.21);ctx.lineTo(w*.50,h*.08);ctx.lineTo(w*.66,h*.21);ctx.lineTo(w*.78,h*.37);ctx.lineTo(w*.78,h*.78);ctx.stroke();
+ ctx.strokeStyle='#3f7860';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w*.34,h*.21);ctx.lineTo(w*.66,h*.21);ctx.moveTo(w*.22,h*.56);ctx.lineTo(w*.78,h*.56);ctx.stroke();
+ for(let j=0;j<7;j++)pxRect(w*.25+j*w*.08,h*.31-(j%2)*4,6,6,j%2?'#e9b7ee':'#a8e6c0');
+ pxRect(w*.43,h*.65,w*.14,5,'#e3bd75');pixelLamp(w/2,h*.68);pxRect(w*.47,h*.51,w*.06,11,'#8fd8c4');ctx.fillStyle='#a6d7c0';ctx.font='700 10px monospace';ctx.textAlign='center';ctx.fillText(state.expansions>=3?'ALL UNLOCKED':'EXPAND',w/2,h*.90);
+}
+function drawWeather(t){
+ ctx.save();
+ if(state.weather==='aurora'){for(let i=0;i<28;i++){const x=(i*71)%1000,y=90+(i*19)%185;pxRect(sx(x),sy(y),12*worldScale,3*worldScale,i%2?'rgba(116,235,197,.18)':'rgba(176,124,238,.16)');if(i%3===0)pxRect(sx(x+7),sy(y+3),5*worldScale,5*worldScale,'rgba(105,218,190,.13)')}}
+ if(state.weather==='rain'){for(let i=0;i<120;i++){const x=(i*83+(t*.08))%1000,y=(i*47+(t*.16))%680;pxRect(sx(x),sy(y),1.5*worldScale,8*worldScale,'rgba(143,215,255,.34)');if(i%7===0)pxRect(sx(x+2),sy(y+7),2*worldScale,2*worldScale,'rgba(180,235,255,.24)')}}
+ if(state.weather==='meteor'){for(let i=0;i<10;i++){const q=(t*.00035+i/10)%1,x=80+i*101+q*180,y=70+i*28+q*170;pxRect(sx(x),sy(y),20*worldScale,3*worldScale,'rgba(255,221,170,.7)');pxRect(sx(x-12),sy(y-4),12*worldScale,2*worldScale,'rgba(255,244,203,.45)');pxRect(sx(x-18),sy(y-6),5*worldScale,2*worldScale,'rgba(255,207,142,.28)')}}
+ if(state.weather==='mist'){for(let i=0;i<70;i++){const x=(i*97)%1000,y=565+(i%8)*9;pxRect(sx(x),sy(y),25*worldScale,3*worldScale,'rgba(159,205,211,.07)');if(i%4===0)pxRect(sx(x+10),sy(y-3),8*worldScale,2*worldScale,'rgba(190,220,225,.05)')}}
+ if(state.weather==='frost'){for(let i=0;i<120;i++){const x=(i*113)%1000,y=(i*67)%680;pxRect(sx(x),sy(y),2*worldScale,2*worldScale,'rgba(190,225,255,.18)');if(i%9===0)pxRect(sx(x)-2,sy(y)+2,6*worldScale,2*worldScale,'rgba(220,240,255,.12)')}}
+ if(state.weather==='pollen'){for(let i=0;i<70;i++){const x=(i*101+t*.025)%1000,y=(i*59+t*.017)%680;pxRect(sx(x),sy(y),3*worldScale,3*worldScale,'rgba(235,208,119,.45)');if(i%6===0)pxRect(sx(x)+3,sy(y)-2,2*worldScale,2*worldScale,'rgba(255,231,150,.28)')}}
+ ctx.restore();
+}
+function drawDecor(){
+ const spots=[[500,190],[550,220],[285,640],[485,640],[940,300],[665,330],[955,590],[45,625],[585,585],[685,590]];
+ state.decorations.forEach((d,i)=>{const [x,y]=spots[i%spots.length];ctx.save();ctx.translate(sx(x),sy(y));ctx.scale(worldScale,worldScale);
+ if(d.id==='lantern'){pxRect(-3,0,6,24,'#5d4738');pxRect(-6,-7,12,6,'#6d5140');pxRect(-4,-2,8,8,'#ffd68a');ctx.fillStyle='#ffd68a';ctx.shadowColor='#ffd68a';ctx.shadowBlur=8;pxRect(-3,-1,6,6,'#ffd68a');ctx.shadowBlur=0;pxRect(-9,11,18,3,'#47392f')}
+ else if(d.id==='crystal'){pxRect(-3,-25,8,8,'#d3f2ff');pxRect(-10,-17,15,12,'#9bdcf2');pxRect(-5,-5,10,14,'#78c8e4');pxRect(5,-12,6,15,'#b5e9f5');pxRect(-1,-28,3,3,'#f1ffff')}
+ else if(d.id==='bench'){pxRect(-23,-5,46,6,'#73553f');pxRect(-18,1,6,15,'#4f3b32');pxRect(12,1,6,15,'#4f3b32');pxRect(-20,-8,40,3,'#a27751');pxRect(-13,-1,3,2,'#c18c59');pxRect(7,-1,3,2,'#c18c59')}
+ else if(d.id==='arch'){ctx.strokeStyle='#70bb88';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-25,14);ctx.lineTo(-25,-3);ctx.lineTo(-14,-18);ctx.lineTo(0,-25);ctx.lineTo(14,-18);ctx.lineTo(25,-3);ctx.lineTo(25,14);ctx.stroke();for(let j=0;j<7;j++)pxRect(-21+j*7,-10-(j%2)*5,5,6,j%2?'#e9b7ee':'#a8e6c0')}
+ else {ctx.strokeStyle='#91a6bd';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-12,12);ctx.lineTo(0,-20);ctx.lineTo(13,12);ctx.stroke();pxRect(-3,-6,6,6,'#91e3df');pxRect(-10,10,20,3,'#516776')}
+ ctx.restore()});
+ // Ambient flora is selected only from valid open terrain.
+ const floraCandidates=[[72,205],[925,205],[960,470],[40,465],[570,150],[350,610],[610,600],[665,330],[920,590]];
+ const flora=[];
+ for(const q of floraCandidates){
+   const margin=16,inside=q[0]>=30+margin&&q[0]<=970-margin&&q[1]>=95+margin&&q[1]<=625-margin;
+   const blocked=LOCATIONS.some(l=>q[0]>=l.x*1000-18&&q[0]<=l.x*1000+l.w*1000+18&&q[1]>=l.y*680-18&&q[1]<=l.y*680+l.h*680+18);
+   if(inside&&!blocked)flora.push(q);
+ }
+ flora.forEach((q,i)=>{ctx.save();ctx.translate(sx(q[0]),sy(q[1]));ctx.scale(worldScale,worldScale);leafTuft(0,0,i%2?'#4d8c63':'#3c7457',i%3?'#6ca16d':'#5a8662',i%2?1:-1);ctx.restore()});
+}
+function drawEvent(t){if(!state.activeEvent)return;const e=state.activeEvent,x=sx(e.x),y=sy(e.y);ctx.save();ctx.shadowColor='#ffe3a0';ctx.shadowBlur=12;pxRect(x-8*worldScale,y-8*worldScale,16*worldScale,16*worldScale,'#d9a95e');pxRect(x-4*worldScale,y-4*worldScale,8*worldScale,8*worldScale,'#fff0b7');ctx.shadowBlur=0;ctx.restore();}
+function drawMapPaths(){
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  const path=pts=>{ctx.strokeStyle='rgba(112,92,70,.34)';ctx.lineWidth=26;ctx.beginPath();ctx.moveTo(sx(pts[0][0]),sy(pts[0][1]));for(let i=1;i<pts.length;i++)ctx.lineTo(sx(pts[i][0]),sy(pts[i][1]));ctx.stroke();ctx.strokeStyle='rgba(194,173,126,.14)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(pts[0][0]),sy(pts[0][1]));for(let i=1;i<pts.length;i++)ctx.lineTo(sx(pts[i][0]),sy(pts[i][1]));ctx.stroke()};
+  // Main junction between the garden, greenhouse, market and eastern research side.
+  path([[470,455],[500,455],[500,300],[520,250],[640,245],[720,245]]);
+  // Lower path deliberately skirts the storage building instead of crossing it.
+  path([[280,505],[280,575],[300,595],[455,595],[500,565]]);
+  path([[640,300],[800,300],[830,330]]);
+  path([[500,565],[620,565],[680,555],[705,525]]);
+  ctx.restore();
+}
+
+function render(t){ctx.setTransform(dpr,0,0,dpr,0,0);drawBackground(t);drawMapPaths();LOCATIONS.forEach(l=>drawBuilding(l,t));drawDecor();drawWeather(t);drawEvent(t);if(state.activeEvent)label(state.activeEvent.x,state.activeEvent.y-24,state.activeEvent.title,'Tap to investigate',1);}
+
+function growTime(id){let base=26;if(id==='glowroot')base=30;if(id==='nebula_tomato')base=38;if(id==='crystal_bloom')base=52;if(id==='starpetal')base=56;if(id==='void_rose')base=65;if(id==='aurora_fern')base=50;if(id==='comet_blossom')base=70;return Math.max(8,base*(1-state.upgrades.irrigation*.12)*(state.weather==='rain'?.7:1))}
+function tick(dt){const dtSec=dt/1000;state.weatherAge+=dtSec;if(state.weather==='clear'){if(state.weatherAge>=state.nextWeather){state.weatherAge=0;state.weather=pick(['rain','aurora','meteor','mist','frost','pollen','anomaly']);state.weatherDuration=rand(45,90);notify(`${WEATHERS[state.weather].icon} ${WEATHERS[state.weather].name}: ${WEATHERS[state.weather].desc}`);}}else if(state.weatherAge>=state.weatherDuration){state.weather='clear';state.weatherAge=0;state.weatherDuration=0;state.nextWeather=rand(120,240);notify('✦ The sky clears, leaving the garden beneath the stars.');}
+ state.crops.forEach(p=>{if(p.state!=='growing')return;let rate=dtSec;if(state.weather==='rain')rate*=1.4;if(state.weather==='frost'&&p.crop!=='frost_moss')rate*=.82;p.age+=rate;if(p.age>=growTime(p.crop)){p.age=growTime(p.crop);p.state='ready';p.ready=true;maybeMutation(p)}});
+ if(!state.activeEvent && state.eventCooldown<=0 && Math.random()<dtSec*.0009)spawnEvent();
+  if(state.eventCooldown>0)state.eventCooldown=Math.max(0,state.eventCooldown-dtSec);
+}
+function maybeMutation(p){const base=.055+state.upgrades.mutation*.035;let chance=base;if(state.weather==='aurora')chance+=.13;if(state.weather==='anomaly')chance+=.12;if(Math.random()<chance&&MUTATIONS[p.crop]){p.mutation=p.crop;state.stats.mutations++;const key=p.mutation;const m=MUTATIONS[key];discover(key,m.name);notify(`✦ Mutation discovered: ${m.name}`)}}
+function discover(key,name){if(!state.discoveries.includes(key)){state.discoveries.push(key);if(state.objective.kind==='discover'){state.objective.progress++;checkObjective()}notify(`New botany discovery: ${name}`)}}
+function cropLabel(p){if(!p.crop)return 'Empty';if(p.mutation)return MUTATIONS[p.mutation].name;return CROPS[p.crop].name}
+function harvest(i){const p=state.crops[i];if(p.state!=='ready'||!p.crop)return;const crop=CROPS[p.crop],baseId=p.crop,key=p.mutation;const name=key?MUTATIONS[key].name:crop.name;const val=Math.round(crop.sell*(key?MUTATIONS[key].mult:1));const invKey=key?`mut_${key}`:`crop_${baseId}`;state.inventory[invKey]=(state.inventory[invKey]||0)+1;state.stats.harvested++;if(state.objective.kind==='harvest')state.objective.progress++;discover(baseId,crop.name);if(key)discover('mutation_'+key,MUTATIONS[key].name);Object.assign(p,{state:'empty',crop:null,age:0,ready:false,mutation:null});notify(`Harvested ${name} · stored in Storage`);checkObjective();saveGame();renderHUD()}
+function plant(i,id){const p=state.crops[i];if(p.state!=='empty'||!CROPS[id])return;const k=seedKey(id);if((state.inventory[k]||0)<=0){notify('You do not have that seed.');return}state.inventory[k]--;p.state='growing';p.crop=id;p.age=0;p.ready=false;p.mutation=null;if(state.objective.kind==='plant')state.objective.progress++;checkObjective();saveGame();renderHUD();closeModal();notify(`Planted ${CROPS[id].name}.`)}
+function availableSeeds(){return Object.keys(CROPS).filter(id=>(state.inventory[seedKey(id)]||0)>0)}
+function advanceDay(){state.day++;state.weatherAge=0;state.weatherDuration=0;if(state.weather!=='clear'){state.weather='clear';}state.nextWeather=rand(120,240);state.eventCooldown=Math.max(state.eventCooldown||0,18);marketRefresh();maybeDayEvent();checkObjective(true);saveGame();renderHUD();notify(`Day ${state.day} · ${WEATHERS[state.weather].name}`)}
+function maybeDayEvent(){if(state.eventCooldown<=0&&Math.random()<.5&&!state.activeEvent)spawnEvent()}
+function spawnEvent(){if(state.activeEvent)return;const types=[
+ {type:'meteor',title:'Meteor Fragment',desc:'A warm fragment landed near the garden.',x:rand(250,740),y:rand(170,570)},
+ {type:'bloom',title:'Mysterious Bloom',desc:'Something unusual has opened under the stars.',x:rand(170,650),y:rand(300,560)},
+ {type:'visitor',title:'Travelling Botanist',desc:'A botanist is waiting beside the market.',x:730,y:260}
+ ];const e=pick(types);state.activeEvent=e;state.eventCooldown=18;state.stats.events++;notify(`✦ ${e.title} appeared in your garden.`)}
+function interactEvent(){if(!state.activeEvent)return;const e=state.activeEvent;if(e.type==='meteor'){state.inventory.cosmic_shard=(state.inventory.cosmic_shard||0)+1;discover('cosmic_shard','Cosmic Shard');state.credits+=25;notify('Collected a Cosmic Shard and 25 Credits.')}else if(e.type==='bloom'){const id=pick(['starpetal','aurora_fern','pollen_lily','void_rose']);state.inventory[seedKey(id)]=(state.inventory[seedKey(id)]||0)+1;discover(id,CROPS[id].name);notify(`The bloom left behind a ${CROPS[id].name} seed.`)}else{state.inventory.comet_dust=(state.inventory.comet_dust||0)+1;state.credits+=40;notify('The botanist traded you 40 Credits and Comet Dust.')}state.activeEvent=null;state.eventCooldown=18;saveGame();renderHUD()}
+function checkObjective(dayAdvance=false){const o=state.objective;if(o.progress<o.target)return;state.credits+=60;notify(`Goal complete! +60 Credits · ${o.text}`);newObjective()}
+function newObjective(){const choices=[
+ {kind:'plant',target:3,text:'Plant 3 new crops'},
+ {kind:'harvest',target:3,text:'Harvest 3 crops'},
+ {kind:'discover',target:1,text:'Discover a new species'},
+ {kind:'earn',target:120,text:'Earn 120 Credits'}];state.objective=Object.assign({},pick(choices),{progress:0});}
+
+function locationAt(px,py){const x=wx(px),y=wy(py);for(const l of LOCATIONS){const r={x:l.x*1000,y:l.y*680,w:l.w*1000,h:l.h*680};if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return l}if(state.activeEvent){if(Math.hypot(x-state.activeEvent.x,y-state.activeEvent.y)<38)return {id:'event',type:'event',title:state.activeEvent.title,sub:'Investigate'}}return null}
+function plotAt(px,py){const garden=LOCATIONS[0],gx=garden.x*1000,gy=garden.y*680,gw=garden.w*1000,gh=garden.h*680,x=wx(px),y=wy(py);for(let i=0;i<PLOT_LAYOUT.length;i++){const q=PLOT_LAYOUT[i];if(i>=6&&state.expansions<1)continue;const cx=gx+q.x*gw,cy=gy+q.y*gh-.12*gh;if(Math.hypot(x-cx,y-cy)<38)return i}return -1}
+function handleClick(e){if(modalLayer.classList.contains('open'))return;const p=plotAt(e.clientX,e.clientY);if(p>=0){openGardenPlot(p);return}const l=locationAt(e.clientX,e.clientY);if(!l)return;if(l.type==='event')interactEvent();else openLocation(l.type)}
+function handlePointerMove(e){const p=plotAt(e.clientX,e.clientY);const l=locationAt(e.clientX,e.clientY);hovered=p>=0?{id:'plot'+p,type:'plot',index:p}:l;if(hovered){canvas.style.cursor='pointer';const title=hovered.type==='plot'?`Plot ${hovered.index+1} · ${cropLabel(state.crops[hovered.index])}`:hovered.title;const sub=hovered.type==='plot'?'Click to tend this plot':hovered.sub;hint.querySelector('.hintTitle').textContent=title;hint.querySelector('.hintSub').textContent=sub;hint.style.display='block';hint.style.left=Math.min(W-220,e.clientX+12)+'px';hint.style.top=Math.max(70,e.clientY-8)+'px'}else{canvas.style.cursor='default';hint.style.display='none'}}
+function openLocation(type){({garden:()=>openGarden(),market:openMarket,greenhouse:openGreenhouse,workshop:openWorkshop,research:openResearch,storage:openStorage,expansion:openExpansion}[type]||(()=>{}))()}
+function shell(title,sub,body,wide=false){modalLayer.innerHTML=`<section class="panel ${wide?'wide':''}" aria-label="${esc(title)}"><header class="panelHead"><div><h2>${esc(title)}</h2><p>${esc(sub)}</p></div><button class="close" id="closePanel" aria-label="Close">×</button></header><div class="panelBody">${body}</div></section>`;modalLayer.classList.add('open');document.getElementById('closePanel').onclick=closeModal;modalLayer.onclick=e=>{if(e.target===modalLayer)closeModal()};const first=modalLayer.querySelector('button');if(first)first.focus()}
+function closeModal(){modalLayer.classList.remove('open');modalLayer.innerHTML='';renderHUD()}
+function openGarden(){let body='<div class="grid">';state.crops.forEach((p,i)=>{if(i>=6&&state.expansions<1)return;body+=plotCard(i,p)});body+='</div>';shell('Garden','Choose a plot to plant, inspect, or harvest.',body,true)}
+function plotCard(i,p){if(p.state==='empty'){const seeds=availableSeeds();return `<article class="card"><div class="row"><h3>Plot ${i+1}</h3><span class="tag">EMPTY</span></div><p>Rich little patch of alien soil.</p><button class="action" data-plant-plot="${i}" style="margin-top:9px">Choose Seed</button></article>`}const crop=CROPS[p.crop];const pct=Math.round(100*p.age/growTime(p.crop));return `<article class="card"><div class="row"><h3>${esc(cropLabel(p))}</h3><span class="tag ${rarityClass(p.mutation?MUTATIONS[p.mutation].rarity:crop.rarity)}">${p.state==='ready'?'READY':'GROWING'}</span></div><p>${esc(crop.desc)}</p><div class="bar"><i style="width:${p.state==='ready'?100:pct}%"></i></div><p style="margin-top:5px">${p.state==='ready'?'Ready to harvest.':pct+'% grown'}</p>${p.state==='ready'?`<button class="action" data-harvest="${i}" style="margin-top:7px">Harvest</button>`:''}</article>`}
+function openGardenPlot(i){const p=state.crops[i];if(p.state==='ready'){harvest(i);openGarden();return}if(p.state==='growing'){shell(`Plot ${i+1}`,`${cropLabel(p)} is growing.`,`<div class="card"><div class="miniIcon">🌱</div><h3>${esc(cropLabel(p))}</h3><p>${esc(CROPS[p.crop].desc)}</p><div class="bar"><i style="width:${Math.round(100*p.age/growTime(p.crop))}%"></i></div><p style="margin-top:8px">Growth is affected by weather and greenhouse upgrades. Check back later.</p></div>`);return}const seeds=availableSeeds();let body='<div class="grid">';if(!seeds.length)body+='<div class="empty">No seeds available. Visit the Market.</div>';seeds.forEach(id=>{const c=CROPS[id];body+=`<article class="card"><div class="miniIcon">✿</div><h3>${esc(c.name)}</h3><p>${esc(c.desc)}</p><span class="tag ${rarityClass(c.rarity)}">${c.rarity}</span><p style="margin-top:8px">Seeds: ${state.inventory[seedKey(id)]||0}</p><button class="action" data-plant="${id}" data-plot="${i}">Plant</button></article>`});body+='</div>';shell(`Plot ${i+1}`,'Choose what to grow in this soil.',body)}
+
+function openMarket(){let body=`<div class="card" style="margin-bottom:12px"><div class="row"><div><h3>Credits</h3><p>Sell harvests to fund a more unusual garden.</p></div><strong class="warning">${state.credits} ✦</strong></div></div><h3>Buy Seeds</h3><div class="grid">`;Object.entries(state.market).forEach(([id,m])=>{const c=CROPS[id];body+=`<article class="card"><div class="row"><h3>${esc(c.name)}</h3><span class="tag ${rarityClass(c.rarity)}">${c.rarity}</span></div><p>${esc(c.desc)}</p><p><strong>${m.price} ✦</strong> · ${m.qty} in stock</p><button class="action" data-buy="${id}" ${m.qty<=0||state.credits<m.price?'disabled':''}>Buy Seed</button></article>`});body+=`</div><h3 style="margin-top:20px">Sell Harvests</h3><div class="grid">`;
+ Object.keys(state.inventory).filter(k=>k.startsWith('crop_')||k.startsWith('mut_')).forEach(k=>{const id=k.replace(/^crop_|^mut_/,'');let name='Unknown harvest',price=0;if(CROPS[id]){name=CROPS[id].name;price=CROPS[id].sell}else if(MUTATIONS[id]){name=MUTATIONS[id].name;price=Math.round(CROPS[id].sell*MUTATIONS[id].mult)}const qty=state.inventory[k]||0;body+=`<article class="card"><h3>${esc(name)}</h3><p>Stored: ${qty}</p><button class="action" data-sell="${k}" ${qty<=0?'disabled':''}>Sell 1 · ${price} ✦</button></article>`});body+='</div>';shell('Marketplace','The little night market refreshes with each new day.',body,true)}
+function buySeed(id){const m=state.market[id],c=CROPS[id];if(!m||m.qty<=0||state.credits<m.price)return;state.credits-=m.price;state.inventory[seedKey(id)]=(state.inventory[seedKey(id)]||0)+1;m.qty--;if(state.objective.kind==='earn')state.objective.progress=0;saveGame();renderHUD();openMarket();notify(`Bought 1 ${c.name} seed.`)}
+function sellItem(k){let id=k.replace(/^crop_|^mut_/,'');const qty=state.inventory[k]||0;if(!qty)return;let value=CROPS[id]?CROPS[id].sell:Math.round(CROPS[id].sell*MUTATIONS[id].mult);state.inventory[k]--;state.credits+=value;if(state.objective.kind==='earn'){state.objective.progress+=value;if(state.objective.progress>=state.objective.target)checkObjective()}saveGame();renderHUD();openMarket();notify(`Sold for ${value} Credits.`)}
+function openStorage(){let body='<div class="grid">';const entries=Object.entries(state.inventory).filter(([,v])=>v>0);if(!entries.length)body+='<div class="empty">Storage is empty.</div>';entries.forEach(([k,v])=>{let name=k;if(k.endsWith('_seed')){const id=k.slice(0,-5);name=CROPS[id]?CROPS[id].name+' Seed':id}else if(k.startsWith('crop_'))name=CROPS[k.slice(5)]?.name||k;else if(k.startsWith('mut_'))name=MUTATIONS[k.slice(4)]?.name||k;else if(k==='cosmic_shard')name='Cosmic Shard';else if(k==='comet_dust')name='Comet Dust';body+=`<article class="card"><h3>${esc(name)}</h3><p>Quantity</p><strong>${v}</strong></article>`});body+='</div>';shell('Storage','Everything harvested or discovered rests here.',body)}
+function openGreenhouse(){const costs=[120,240,420];let body=`<div class="card"><div class="row"><div><h3>Greenhouse Level ${state.upgrades.greenhouse+1}</h3><p>Upgrading adds botanical capacity and makes the glasshouse visibly richer.</p></div><span class="tag">LEVEL ${state.upgrades.greenhouse}</span></div></div><h3 style="margin-top:16px">Cultivation</h3><div class="grid">`;
+ [['irrigation','Irrigation','Crops grow faster.'],['soil','Living Soil','Improves garden resilience.'],['mutation','Mutation Lens','Increases rare variant chances.']].forEach(([id,n,d])=>{const level=state.upgrades[id],cost=80+level*90;body+=`<article class="card"><h3>${n}</h3><p>${d}</p><p>Level ${level}/5</p><button class="action" data-upgrade="${id}" ${level>=5||state.credits<cost?'disabled':''}>Upgrade · ${cost} ✦</button></article>`});body+=`</div><h3 style="margin-top:18px">Glasshouse</h3><article class="card"><p>Level ${state.upgrades.greenhouse}/3</p><button class="action" data-greenhouse="1" ${state.upgrades.greenhouse>=3||state.credits<costs[state.upgrades.greenhouse]?'disabled':''}>Expand greenhouse · ${state.upgrades.greenhouse>=3?'MAX':costs[state.upgrades.greenhouse]+' ✦'}</button></article>`;shell('Greenhouse','A warm little sanctuary for advanced cultivation.',body)}
+function upgrade(id){const level=state.upgrades[id],cost=80+level*90;if(level>=5||state.credits<cost)return;state.credits-=cost;state.upgrades[id]++;saveGame();renderHUD();openGreenhouse();notify(`${id[0].toUpperCase()+id.slice(1)} upgraded.`)}
+function greenhouseUpgrade(){const l=state.upgrades.greenhouse,cost=[120,240,420][l];if(l>=3||state.credits<cost)return;state.credits-=cost;state.upgrades.greenhouse++;saveGame();renderHUD();openGreenhouse();notify('The greenhouse glows a little brighter.')}
+function openWorkshop(){const items=[['soil','Living Soil Upgrade','A richer substrate for every plot.'],['irrigation','Irrigation Upgrade','Faster growth across the garden.'],['mutation','Mutation Lens','Better odds of strange variants.']];let body='<div class="grid">';items.forEach(([id,n,d])=>{const l=state.upgrades[id],cost=90+l*100;body+=`<article class="card"><div class="miniIcon">⚒</div><h3>${n}</h3><p>${d}</p><p>Level ${l}/5</p><button class="action" data-upgrade="${id}" ${l>=5||state.credits<cost?'disabled':''}>Improve · ${cost} ✦</button></article>`});body+=`</div><h3 style="margin-top:20px">Decorations</h3><div class="grid">`;DECOR_TYPES.forEach(d=>{body+=`<article class="card"><h3>${d.glyph} ${d.name}</h3><p>${d.desc}</p><button class="action" data-decor="${d.id}" ${state.credits<d.cost?'disabled':''}>Place · ${d.cost} ✦</button></article>`});body+='</div>';shell('Workshop','Tinker with the garden and make it feel like home.',body)}
+function buyDecor(id){const d=DECOR_TYPES.find(x=>x.id===id);if(!d||state.credits<d.cost)return;state.credits-=d.cost;state.decorations.push({id:d.id});saveGame();renderHUD();openWorkshop();notify(`${d.name} placed in the garden.`)}
+function openResearch(){const all=Object.keys(CROPS),dis=state.discoveries;let body=`<div class="card" style="margin-bottom:12px"><div class="row"><div><h3>Alien Botany</h3><p>Discoveries: ${dis.length} / ${all.length+Object.keys(MUTATIONS).length}</p></div><strong class="good">${Math.round(dis.length/(all.length+Object.keys(MUTATIONS).length)*100)}%</strong></div></div><div class="grid">`;all.forEach(id=>{const c=CROPS[id],known=dis.includes(id);body+=`<article class="card journalItem ${known?'':'unknown'}"><div class="miniIcon">${known?'✿':'?'}</div><h3>${known?esc(c.name):'Unknown Species'}</h3><p>${known?esc(c.desc):'Conditions are still mysterious.'}</p><span class="tag ${rarityClass(c.rarity)}">${known?c.rarity:'UNDISCOVERED'}</span></article>`});Object.keys(MUTATIONS).forEach(id=>{const m=MUTATIONS[id],known=dis.includes('mutation_'+id);body+=`<article class="card journalItem ${known?'':'unknown'}"><div class="miniIcon">✧</div><h3>${known?esc(m.name):'Unknown Mutation'}</h3><p>${known?'A documented unusual variant.':'A rare mutation has not yet been catalogued.'}</p><span class="tag ${rarityClass(m.rarity)}">${known?m.rarity:'UNDISCOVERED'}</span></article>`});body+='</div>';shell('Research Station','A quiet observatory for the strange life of the garden.',body,true)}
+function openJournal(){openResearch()}
+function openExpansion(){const levels=[{cost:300,name:'Side Garden',desc:'Unlocks six additional planting plots.'},{cost:650,name:'Flower Grove',desc:'Unlocks a decorative rare-bloom terrace.'},{cost:1200,name:'Rare Bloom Terrace',desc:'Unlocks the final garden zone.'}];let body='<div class="grid">';levels.forEach((e,i)=>{const unlocked=state.expansions>i;body+=`<article class="card"><h3>${unlocked?'✓ ':''}${e.name}</h3><p>${e.desc}</p><p>${unlocked?'Unlocked':'Cost: '+e.cost+' ✦'}</p>${!unlocked?`<button class="action" data-expand="${i}" ${state.expansions!==i||state.credits<e.cost?'disabled':''}>Unlock</button>`:''}</article>`});body+='</div><div class="card" style="margin-top:12px"><h3>Visual growth</h3><p>Every expansion changes the garden footprint and gives the map more room for life and decoration.</p></div>';shell('Garden Expansion','New space appears without ever leaving the world.',body)}
+function expand(i){const levels=[300,650,1200];if(state.expansions!==i||state.credits<levels[i])return;state.credits-=levels[i];state.expansions++;saveGame();renderHUD();closeModal();notify('A new section of the garden has opened!')}
+function openObjective(){shell('Tonight’s Goal','A gentle optional nudge for your next little task.',`<div class="card"><h3>${esc(state.objective.text)}</h3><div class="bar"><i style="width:${clamp(state.objective.progress/state.objective.target*100,0,100)}%"></i></div><p style="margin-top:8px">Progress: ${state.objective.progress} / ${state.objective.target}</p><p>Goals refresh as you complete them. There is no final ending.</p></div>`)}
+function bindModal(){modalLayer.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plant){plant(Number(b.dataset.plot),b.dataset.plant)}else if(b.dataset.plantPlot){openGardenPlot(Number(b.dataset.plantPlot))}else if(b.dataset.harvest){harvest(Number(b.dataset.harvest));openGarden()}else if(b.dataset.buy){buySeed(b.dataset.buy)}else if(b.dataset.sell){sellItem(b.dataset.sell)}else if(b.dataset.upgrade){upgrade(b.dataset.upgrade)}else if(b.dataset.greenhouse){greenhouseUpgrade()}else if(b.dataset.decor){buyDecor(b.dataset.decor)}else if(b.dataset.expand){expand(Number(b.dataset.expand))}})}
+function renderHUD(){dayStat.textContent=`Day ${state.day}`;creditStat.textContent=`${state.credits} ✦`;weatherStat.textContent=`${WEATHERS[state.weather].icon} ${WEATHERS[state.weather].name}`;discoverStat.textContent=`${state.discoveries.filter(x=>CROPS[x]||x.startsWith('mutation_')).length} / ${Object.keys(CROPS).length+Object.keys(MUTATIONS).length}`}
+function updateLoop(t){if(!lastTime)lastTime=t;const dt=Math.min(100,t-lastTime);lastTime=t;if(!modalLayer.classList.contains('open'))tick(dt);render(t);requestAnimationFrame(updateLoop)}
+
+canvas.addEventListener('click',handleClick);canvas.addEventListener('pointermove',handlePointerMove);canvas.addEventListener('pointerleave',()=>{hovered=null;hint.style.display='none'});window.addEventListener('resize',resize);window.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveGame()}});
+document.getElementById('journalBtn').onclick=openJournal;document.getElementById('objectiveBtn').onclick=openObjective;document.getElementById('nextDayBtn').onclick=advanceDay;document.getElementById('saveBtn').onclick=saveGame;document.getElementById('resetBtn').onclick=resetGame;bindModal();
+
+// Initialization order: state → save → data-dependent systems → canvas → UI → loop.
+loadGame();resize();renderHUD();
+if(!Object.keys(state.market).length)marketRefresh();
+requestAnimationFrame(updateLoop);
+</script>
+</body>
+</html>
